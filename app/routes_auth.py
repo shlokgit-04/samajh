@@ -8,7 +8,7 @@ action + IP only, never passwords).
 """
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from . import config, security, store
@@ -192,10 +192,38 @@ async def export_data(request: Request, user=Depends(get_current_user)):
 
 
 @router.delete("/me")
-async def delete_account(request: Request, response: Response, user=Depends(get_current_user)):
-    """Right to erasure: delete the account and every stored scan immediately."""
+async def delete_account(
+    request: Request,
+    response: Response,
+    expected_user_id: int | None = Query(default=None),
+    user=Depends(get_current_user),
+):
+    """Right to erasure: delete the account and every stored scan immediately.
+
+    Deletion is irreversible, so the caller must explicitly name the account it
+    intends to delete. That expectation is compared with the identity resolved
+    from the authenticated session; a cookie that switched accounts between the
+    confirmation and this request therefore deletes nothing. The expected id is
+    never trusted on its own: ``get_current_user`` remains mandatory.
+    """
     _guard(request)
-    store.delete_user(user["id"])
+    if expected_user_id is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirm which account you want to delete before continuing.",
+        )
+    if int(expected_user_id) != int(user["id"]):
+        store.log_security(user["email"], "account_delete_mismatch", security.client_ip(request))
+        raise HTTPException(
+            status_code=409,
+            detail="The signed-in account changed. Nothing was deleted.",
+        )
+    deleted_id = int(user["id"])
+    store.delete_user(deleted_id)
     store.log_security(user["email"], "account_deleted", security.client_ip(request))
     response.delete_cookie(config.COOKIE_NAME, path="/")
-    return {"ok": True, "message": "Your account and all stored data have been deleted."}
+    return {
+        "ok": True,
+        "deleted_user_id": deleted_id,
+        "message": "Your account and all stored data have been deleted.",
+    }

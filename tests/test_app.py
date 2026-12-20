@@ -1,6 +1,7 @@
 """End-to-end API tests: auth, encrypted vault, tracker, recommendations, PDFs."""
 import io
 import json
+import os
 import sqlite3
 
 from PIL import Image
@@ -55,6 +56,8 @@ def test_register_login_me_flow(client):
     me = client.get("/api/auth/me")
     assert me.status_code == 200
     assert me.json()["email"] == email
+    # /api/auth/me returns a flat public-user object (no {user: ...} wrapper).
+    assert "user" not in me.json()
 
     # duplicate registration is rejected
     dup = client.post("/api/auth/register", json={
@@ -127,9 +130,61 @@ def test_export_and_delete_account(client):
     assert len(payload["scans"]) == 1
     assert "password_hash" not in payload["user"]
 
-    deleted = client.delete("/api/auth/me")
+    user_id = client.get("/api/auth/me").json()["id"]
+    deleted = client.delete(f"/api/auth/me?expected_user_id={user_id}")
     assert deleted.status_code == 200
+    assert deleted.json()["deleted_user_id"] == user_id
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_delete_account_binds_request_to_confirmed_identity():
+    """A stale tab must not delete the account the shared cookie now belongs to."""
+    from fastapi.testclient import TestClient
+
+    from app import security
+    from app.main import app
+
+    security.rate_limiter._hits.clear()
+    with TestClient(app) as c:
+        email_a = f"delete-a-{os.urandom(4).hex()}@example.com"
+        email_b = f"delete-b-{os.urandom(4).hex()}@example.com"
+        a = c.post("/api/auth/register", json={
+            "email": email_a, "password": "strongpassword1", "name": "A", "consent": True,
+        })
+        assert a.status_code == 200, a.text
+        id_a = a.json()["user"]["id"]
+
+        c.post("/api/auth/logout")
+        b = c.post("/api/auth/register", json={
+            "email": email_b, "password": "strongpassword1", "name": "B", "consent": True,
+        })
+        assert b.status_code == 200, b.text
+        id_b = b.json()["user"]["id"]
+        assert id_a != id_b
+
+        # The tab still believes it is deleting A, but the cookie is B now.
+        mismatch = c.delete(f"/api/auth/me?expected_user_id={id_a}")
+        assert mismatch.status_code == 409
+        assert "deleted_user_id" not in mismatch.json()
+        me = c.get("/api/auth/me")
+        assert me.status_code == 200
+        assert me.json()["id"] == id_b
+
+        # A was not deleted by the mismatched request.
+        c.post("/api/auth/logout")
+        assert c.post("/api/auth/login", json={
+            "email": email_a, "password": "strongpassword1",
+        }).status_code == 200
+
+        # Omitting the confirmation is rejected and deletes nothing.
+        assert c.delete("/api/auth/me").status_code == 400
+        assert c.get("/api/auth/me").json()["id"] == id_a
+
+        # The same request succeeds only when the expectation matches the session.
+        ok = c.delete(f"/api/auth/me?expected_user_id={id_a}")
+        assert ok.status_code == 200
+        assert ok.json()["deleted_user_id"] == id_a
+        assert c.get("/api/auth/me").status_code == 401
 
 
 # ---------------------------------------------------------------- vault

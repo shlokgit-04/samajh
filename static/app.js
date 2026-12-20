@@ -784,6 +784,252 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+/* ============================== cross-tab auth sync ============================== */
+
+const AUTH_SYNC_CHANNEL = "samajh-auth-v1";
+const AUTH_SYNC_STORAGE_KEY = "samajh_auth_sync_v1";
+const AUTH_SYNC_EVENTS = new Set(["login", "switch", "logout", "delete"]);
+
+let authChannel = null;
+let authRevalidating = null;
+let authSyncNonce = 0;
+let authVersion = 0;
+let authInvalidationPending = false;
+
+function userIdOf(user) {
+  if (!user || user.id === undefined || user.id === null) return null;
+  return String(user.id);
+}
+
+function authBroadcastCtor() {
+  try {
+    if (typeof window !== "undefined" && typeof window.BroadcastChannel === "function") {
+      return window.BroadcastChannel;
+    }
+    if (typeof globalThis !== "undefined" && typeof globalThis.BroadcastChannel === "function") {
+      return globalThis.BroadcastChannel;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+function publishStorageAuthSync(msg) {
+  try {
+    // Trailing whitespace makes repeated identical events look like a storage
+    // change without adding any extra field to the minimal payload.
+    const padding = " ".repeat(1 + (++authSyncNonce % 16));
+    localStorage.setItem(AUTH_SYNC_STORAGE_KEY, JSON.stringify(msg) + padding);
+  } catch { /* storage unavailable */ }
+}
+
+function getAuthChannel() {
+  if (authChannel) return authChannel;
+  const Ctor = authBroadcastCtor();
+  if (!Ctor) return null;
+  try {
+    authChannel = new Ctor(AUTH_SYNC_CHANNEL);
+    const handler = (e) => handleAuthSyncMessage(e && e.data);
+    if (typeof authChannel.addEventListener === "function") {
+      authChannel.addEventListener("message", handler);
+    } else {
+      authChannel.onmessage = handler;
+    }
+  } catch {
+    authChannel = null;
+  }
+  return authChannel;
+}
+
+function broadcastAuthEvent(event, user) {
+  if (!AUTH_SYNC_EVENTS.has(event)) return;
+  // Only the event kind and a user id cross the boundary. No email, name,
+  // password, token, key, ciphertext or decrypted profile value is included.
+  const msg = {
+    type: "samajh:auth",
+    event,
+    userId: userIdOf(user),
+  };
+  const channel = getAuthChannel();
+  if (channel) {
+    try {
+      channel.postMessage(msg);
+    } catch { /* fall through to storage */ }
+  }
+  // Also publish the minimal event through storage. BroadcastChannel is the
+  // primary channel; this keeps older browsers/tabs in sync and is harmless
+  // (receivers treat duplicate events idempotently).
+  publishStorageAuthSync(msg);
+}
+
+function invalidateSensitiveState(reason) {
+  window.dispatchEvent(new CustomEvent("samajh:auth-invalidated", { detail: { reason } }));
+}
+
+function handleAuthSyncMessage(data) {
+  if (!data || typeof data !== "object") return;
+  if (data.type !== "samajh:auth") return;
+  const event = data.event;
+  if (!AUTH_SYNC_EVENTS.has(event)) return;
+  let remoteId = null;
+  if (data.userId !== null && data.userId !== undefined && data.userId !== "") {
+    remoteId = String(data.userId);
+    if (!/^[1-9]\d*$/.test(remoteId)) return;
+  }
+  const localId = userIdOf(state.user);
+
+  if (event === "delete") {
+    // Account deletion is irreversible, but it may only erase the data that
+    // belongs to the deleted account. Without an exact owner id, do nothing.
+    if (remoteId === null) return;
+    if (localId === remoteId) {
+      invalidateSensitiveState("remote-delete");
+      setUser(null);
+    }
+    window.dispatchEvent(new CustomEvent("samajh:account-deleted", { detail: { userId: remoteId } }));
+    return;
+  }
+  if (event === "logout") {
+    // Ordinary logout locks and clears decrypted state but keeps the local blob.
+    invalidateSensitiveState("remote-logout");
+    setUser(null);
+    return;
+  }
+  if (remoteId === null || localId === remoteId) return;
+
+  // Another tab signed in as a different account (or changed from/to guest).
+  invalidateSensitiveState("remote-auth-change");
+  setUser(null);
+  revalidateAuth({ broadcast: false }).catch(() => {});
+}
+
+async function runAuthRevalidation({ broadcast = false } = {}) {
+  const startedVersion = authVersion;
+  try {
+    const user = await api("/api/auth/me");
+    if (startedVersion !== authVersion) {
+      // A newer local login/logout/delete/invalidation already won. Discard
+      // this stale response without mutating the newer authentication state.
+      return { ok: false, changed: true, expired: false, stale: true, user: state.user };
+    }
+    const prevId = userIdOf(state.user);
+    const nextId = userIdOf(user);
+    const changed = prevId !== nextId;
+    if (changed) invalidateSensitiveState("session-changed");
+    setUser(user);
+    if (user && user.area) $("centre-area").value = user.area;
+    window.SAMAJH_AUTH_STALE = false;
+    authInvalidationPending = false;
+    if (changed && broadcast) {
+      broadcastAuthEvent(user ? "switch" : "logout", user);
+    }
+    return { ok: true, changed, expired: false, user };
+  } catch (err) {
+    if (startedVersion !== authVersion) {
+      return { ok: false, changed: true, expired: false, stale: true, user: state.user };
+    }
+    const status = err && err.status;
+    const prevId = userIdOf(state.user);
+    if (status === 401 || status === 403) {
+      const wasSignedIn = prevId !== null;
+      if (wasSignedIn) {
+        invalidateSensitiveState("session-expired");
+        setUser(null);
+        // After an autofill-driven identity invalidation, an expired fresh
+        // verification must stay fail-closed rather than marking the cleared
+        // state "fresh".
+        window.SAMAJH_AUTH_STALE = authInvalidationPending;
+        if (broadcast) broadcastAuthEvent("logout", null);
+        return { ok: false, changed: true, expired: true, user: null };
+      }
+      if (authInvalidationPending) {
+        window.SAMAJH_AUTH_STALE = true;
+        return { ok: false, changed: false, expired: true, user: null };
+      }
+      window.SAMAJH_AUTH_STALE = false;
+      return { ok: true, changed: false, expired: false, user: null };
+    }
+    // Fail closed for sensitive profile access until the server can be reached.
+    invalidateSensitiveState("session-unverified");
+    window.SAMAJH_AUTH_STALE = true;
+    return { ok: false, changed: false, expired: false, user: null };
+  }
+}
+
+let authRevalidateQueued = false;
+let authRevalidateBroadcast = false;
+
+function revalidateAuth({ broadcast = false } = {}) {
+  if (authRevalidating) {
+    // A cross-tab event arrived while an older request is in flight. Never
+    // drop it: queue exactly one follow-up and let the in-flight caller await
+    // the final, current result.
+    authRevalidateQueued = true;
+    authRevalidateBroadcast = authRevalidateBroadcast || Boolean(broadcast);
+    return authRevalidating;
+  }
+  authRevalidateBroadcast = Boolean(broadcast);
+  const run = (async () => {
+    let result;
+    do {
+      authRevalidateQueued = false;
+      const useBroadcast = authRevalidateBroadcast;
+      authRevalidateBroadcast = false;
+      result = await runAuthRevalidation({ broadcast: useBroadcast });
+    } while (authRevalidateQueued);
+    return result;
+  })();
+  authRevalidating = run;
+  const clear = () => {
+    if (authRevalidating === run) authRevalidating = null;
+  };
+  run.then(clear, clear);
+  return run;
+}
+
+function invalidateHostIdentity() {
+  // Auto-fill confirmed an identity mismatch. Synchronously advance the auth
+  // generation so every older in-flight /api/auth/me (loadMe or revalidation)
+  // is discarded before its response can restore the previous account.
+  authInvalidationPending = true;
+  setUser(null);
+  window.SAMAJH_AUTH_STALE = true;
+  // Resolve who is actually signed in now, without waiting for focus/visibility.
+  // The existing queued-revalidation loop coalesces repeated invalidations.
+  revalidateAuth({ broadcast: false }).catch(() => {});
+}
+
+function initAuthSync() {
+  getAuthChannel();
+  window.addEventListener("storage", (e) => {
+    if (!e || e.key !== AUTH_SYNC_STORAGE_KEY || !e.newValue) return;
+    let data;
+    try { data = JSON.parse(e.newValue); } catch { return; }
+    handleAuthSyncMessage(data);
+  });
+  window.addEventListener("blur", () => { window.SAMAJH_AUTH_STALE = true; });
+  window.addEventListener("focus", () => {
+    window.SAMAJH_AUTH_STALE = true;
+    revalidateAuth({ broadcast: true }).catch(() => {});
+  });
+  document.addEventListener("visibilitychange", () => {
+    const hidden = Boolean(document.hidden || document.visibilityState === "hidden");
+    if (hidden) {
+      window.SAMAJH_AUTH_STALE = true;
+      return;
+    }
+    window.SAMAJH_AUTH_STALE = true;
+    revalidateAuth({ broadcast: true }).catch(() => {});
+  });
+}
+
+window.SAMAJH_AUTH_STALE = false;
+window.SAMAJH_AUTH_SYNC = {
+  revalidate: () => revalidateAuth({ broadcast: true }),
+  broadcast: broadcastAuthEvent,
+  invalidate: invalidateSensitiveState,
+  invalidateIdentity: () => invalidateHostIdentity(),
+};
+
 /* ============================== auth ============================== */
 
 function showAuthError(message) {
@@ -804,8 +1050,19 @@ function openAuth(tab = "login") {
   openOverlay("auth-overlay");
 }
 
+function emitUserState(user) {
+  const detail = user || null;
+  window.SAMAJH_USER = detail;
+  window.dispatchEvent(new CustomEvent("samajh:user", { detail }));
+}
+
 function setUser(user) {
-  state.user = user;
+  // Every applied auth-state change bumps the version so any older
+  // /api/auth/me request still in flight cannot overwrite it.
+  authVersion += 1;
+  state.user = user || null;
+  user = state.user;
+  emitUserState(user);
   const signedIn = Boolean(user);
   $("account-label").textContent = signedIn ? (user.name || user.email) : t("nav.signin");
   $("track-gate").hidden = signedIn;
@@ -840,11 +1097,14 @@ function setUser(user) {
 }
 
 async function loadMe() {
+  const startedVersion = authVersion;
   try {
     const user = await api("/api/auth/me");
+    if (startedVersion !== authVersion) return;
     setUser(user);
     if (user.area) $("centre-area").value = user.area;
   } catch {
+    if (startedVersion !== authVersion) return;
     setUser(null);
   }
 }
@@ -866,7 +1126,10 @@ $("login-form").addEventListener("submit", async (e) => {
       method: "POST",
       body: { email: $("login-email").value.trim(), password: $("login-password").value },
     });
+    authInvalidationPending = false;
+    window.SAMAJH_AUTH_STALE = false;
     setUser(data.user);
+    broadcastAuthEvent("login", data.user);
     closeOverlay("auth-overlay");
     toast(t("toast.saved"));
   } catch (err) {
@@ -890,7 +1153,10 @@ $("register-form").addEventListener("submit", async (e) => {
         consent: $("reg-consent").checked,
       },
     });
+    authInvalidationPending = false;
+    window.SAMAJH_AUTH_STALE = false;
     setUser(data.user);
+    broadcastAuthEvent("login", data.user);
     closeOverlay("auth-overlay");
   } catch (err) {
     showAuthError(err.message);
@@ -935,6 +1201,7 @@ $("password-form").addEventListener("submit", async (e) => {
 $("logout-btn").addEventListener("click", async () => {
   try { await api("/api/auth/logout", { method: "POST" }); } catch { /* ignore */ }
   setUser(null);
+  broadcastAuthEvent("logout", null);
   closeOverlay("account-overlay");
 });
 
@@ -944,10 +1211,46 @@ $("export-btn").addEventListener("click", () => {
 
 $("delete-account-btn").addEventListener("click", async () => {
   if (!window.confirm(t("account.deleteConfirm"))) return;
+  const deletingUser = state.user;
+  const deletingId = userIdOf(deletingUser);
+  if (!deletingId) return;
+  const startedVersion = authVersion;
   try {
-    await api("/api/auth/me", { method: "DELETE" });
-    setUser(null);
-    closeOverlay("account-overlay");
+    // Revalidate the server identity before an irreversible delete so a
+    // session that switched accounts in another tab is not deleted by mistake.
+    const me = await api("/api/auth/me");
+    if (startedVersion !== authVersion || userIdOf(state.user) !== deletingId) return;
+    if (userIdOf(me) !== deletingId) {
+      toast("Signed-in account changed. Deletion cancelled.");
+      return;
+    }
+    // Bind the request to the exact confirmed account. The server compares this
+    // expectation with the authenticated session and deletes nothing on a
+    // mismatch, so a cookie that switched to B cannot delete B.
+    const result = await api(
+      `/api/auth/me?expected_user_id=${encodeURIComponent(deletingId)}`,
+      { method: "DELETE" },
+    );
+    const confirmedId = result && result.deleted_user_id !== undefined && result.deleted_user_id !== null
+      ? String(result.deleted_user_id)
+      : null;
+    if (!result || result.ok !== true || confirmedId !== deletingId) {
+      // Ambiguous or unexpected response: keep all local data and stay quiet.
+      toast("Deletion could not be confirmed. Your local data was kept.");
+      return;
+    }
+    // Only clear the account that was actually deleted; if the tab changed
+    // account while the request was in flight, leave the newer account intact.
+    if (userIdOf(state.user) === deletingId) {
+      setUser(null);
+      closeOverlay("account-overlay");
+    }
+    // The server confirmed deletion of exactly this account, so the scoped
+    // local cleanup and cross-tab notification are now safe.
+    window.dispatchEvent(new CustomEvent("samajh:account-deleted", {
+      detail: { userId: deletingId },
+    }));
+    broadcastAuthEvent("delete", deletingUser);
     toast(t("toast.deleted"));
   } catch (err) { toast(err.message); }
 });
@@ -1738,6 +2041,7 @@ function renderCentres(centres) {
 /* ============================== boot ============================== */
 
 async function boot() {
+  initAuthSync();
   applyI18n();
   applyComfort();
   bindComfort();

@@ -1,0 +1,45 @@
+# Render Blueprint — Samajh ($0 Free Tier Docker Web Service)
+# Note: Free-tier filesystem is ephemeral on restarts/redeploys. For persistent
+# SQLite storage, attach a paid Render Disk OR migrate user tables to PostgreSQL
+# (e.g., Supabase free tier) and set DATABASE_URL / backup schedule.
+services:
+  - type: web
+    name: samajh
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ENV
+        value: production
+      - key: PORT
+        value: "7860"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY_HEADERS
+        value: "1"
+      - key: BROWSER_ENABLED
+        value: "0"
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_BOOTSTRAP_TOKEN
+        generateValue: true
+      - key: SCAN_RETENTION_DAYS
+        value: "30"
+      - key: MAX_SCANS_PER_USER
+        value: "100"
+      - key: GEMMA_MODEL
+        value: gemma-4-31b-it
+      - key: GEMMA_FALLBACK_MODEL
+        value: gemma-4-26b-a4b-it
+      - key: GEMINI_API_KEYS
+        sync: false
+      - key: OPENROUTER_API_KEYS
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false

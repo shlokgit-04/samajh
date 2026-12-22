@@ -1,7 +1,7 @@
 """Samajh: understand your paperwork, track the process, get what you are owed.
 
-FastAPI app factory: security middleware, exception handlers, API routers and
-the static front-end.
+FastAPI app factory: security headers, exception handlers, AI router, isolated
+Playwright browser manager, API routers, and the static PWA front-end.
 """
 import os
 from contextlib import asynccontextmanager
@@ -11,15 +11,19 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, store
-from .gemini_client import GemmaClient, NoKeysConfigured, PoolExhausted
+from .ai_router import AIRouter
+from .browser_service import BrowserManager
+from .gemini_client import NoKeysConfigured, PoolExhausted
+from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_autofill import router as autofill_router
 from .routes_docs import router as docs_router
-from .routes_vault import router as vault_router
 from .routes_pdf import router as pdf_router
 from .routes_reco import router as reco_router
+from .routes_sarthi import router as sarthi_router
 from .routes_scans import router as scans_router
 from .routes_tracker import router as tracker_router
+from .routes_vault import router as vault_router
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 
@@ -29,10 +33,20 @@ async def lifespan(app):
     store.init_db()
     store.cleanup_expired_scans()
     yield
+    bm = getattr(app.state, "browser_manager", None)
+    if bm is not None:
+        try:
+            with bm._lock:
+                sids = list(bm._sessions.keys())
+            for sid in sids:
+                bm._close_internal(sid)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 app = FastAPI(title="Samajh", docs_url=None, redoc_url=None, lifespan=lifespan)
-app.state.client = GemmaClient()
+app.state.client = AIRouter()
+app.state.browser_manager = BrowserManager()
 
 
 @app.exception_handler(PoolExhausted)
@@ -45,8 +59,8 @@ async def no_keys_handler(request, exc):
     return JSONResponse(
         status_code=503,
         content={
-            "error": "Reading documents needs a Gemini API key. Add GEMINI_API_KEYS in .env and restart; "
-                     "everything else on the site works without it."
+            "error": "AI features need a Gemini or OpenRouter API key. Add GEMINI_API_KEYS in .env or add a key "
+                     "through the Admin console; Explore, Tracker, Vault storage, and PDFs work without it."
         },
     )
 
@@ -65,28 +79,43 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
     response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
+    is_https = (
+        config.IS_PRODUCTION
+        or request.url.scheme == "https"
+        or (config.TRUST_PROXY_HEADERS and request.headers.get("x-forwarded-proto", "").lower() == "https")
+    )
+    if is_https:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline' "
         "https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-        "script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; "
-        "form-action 'self'; frame-ancestors 'none'",
+        "script-src 'self'; worker-src 'self'; connect-src 'self'; frame-src 'self' blob:; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     )
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
+    if request.url.path == "/sw.js":
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 
 @app.get("/api/health")
 async def health():
-    snap = app.state.client.pool.snapshot()
+    snap = app.state.client.snapshot()
+    browser = app.state.browser_manager.browser_status() if config.BROWSER_ENABLED else {"available": False}
     key_entries = {k: config.LANG_NAMES[k] for k in config.SUPPORTED_LANGS}
     return {
-        "ok": snap["total"] > 0,
-        "keys": snap,
+        "ok": snap["active"] > 0,
+        "status": "healthy",
+        "ai_configured": snap["active"] > 0,
+        "keys": {"total": snap["total"], "active": snap["active"], "disabled": snap["disabled"]},
         "model": config.GEMMA_MODEL,
         "fallback_model": config.GEMMA_FALLBACK_MODEL,
+        "browser_available": bool(browser.get("available")),
         "db": "supabase" if (config.SUPABASE_URL and config.SUPABASE_SERVICE_KEY) else "local",
         "store": "sqlite",
         "auth": True,
@@ -98,31 +127,36 @@ async def health():
 
 @app.get("/api/privacy")
 async def privacy():
-    """Plain-language privacy note, also rendered in the footer."""
+    """Honest plain-language privacy note."""
     return {
         "encrypted_vault": True,
+        "vault_encryption_model": "server_side_per_user_fernet_not_e2ee",
         "retention_days": config.SCAN_RETENTION_DAYS,
-        "no_plaintext_documents": True,
         "no_sale_of_data": True,
-        "autofill": "client_side_only",
+        "autofill": "client_side_only_e2ee",
         "client_encrypted_profiles": True,
         "right_to_export": "/api/auth/export",
         "right_to_erasure": "DELETE /api/auth/me",
         "notes": [
             "Passwords are hashed with bcrypt and never stored in plain text.",
-            "Sessions are httpOnly, SameSite=Strict cookies.",
-            "Uploaded documents are encrypted per user (Fernet, HKDF-derived keys).",
-            f"Scans auto-delete after {config.SCAN_RETENTION_DAYS} days, or the moment you delete them.",
-            "Autofill profiles are encrypted in YOUR browser with a key made from your passphrase; "
-            "the server stores only ciphertext it cannot open.",
-            "Confidential values used by autofill never leave your device unencrypted.",
-            "You can export everything or erase everything from the Account panel.",
+            "Sessions are httpOnly, SameSite=Strict cookies with logout revocation and token versioning.",
+            "Vault documents, extracted text, and Sarthi conversations are encrypted at rest per user "
+            "(HKDF-SHA256 → Fernet). This is server-side encryption (NOT end-to-end) so the server can "
+            "render previews, match checklists, and run AI reading with your consent.",
+            f"Vault documents auto-delete after {config.SCAN_RETENTION_DAYS} days by default (you can adjust retention per document).",
+            "Autofill profiles are end-to-end encrypted in YOUR browser (AES-256-GCM, PBKDF2-SHA256 250k rounds); "
+            "the server stores only opaque ciphertext it cannot open.",
+            "Sensitive identifiers (Aadhaar, PAN, mobile, account, IFSC) are masked before AI chat processing.",
+            "Samajh is not an official government portal and never submits applications, pays fees, or bypasses CAPTCHA/OTP.",
+            "You can export your data or erase your account anytime from the Profile panel.",
         ],
     }
 
 
 app.include_router(auth_router)
+app.include_router(admin_router)
 app.include_router(docs_router)
+app.include_router(sarthi_router)
 app.include_router(autofill_router)
 app.include_router(vault_router)
 app.include_router(scans_router)

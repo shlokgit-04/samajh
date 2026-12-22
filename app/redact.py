@@ -56,14 +56,14 @@ def mask_text(text: str) -> tuple:
         return build
 
     out = text
+    out = _sub(_ACCOUNT, repl("account", lambda acc: REPLACEMENTS["account"].format(last2=acc[-2:])), out)
     out = _sub(_PASSPORT, repl("passport", lambda h, _d: REPLACEMENTS["passport"].format(head=h)), out)
     out = _sub(_IFSC, repl("ifsc", lambda head, _rest: REPLACEMENTS["ifsc"].format(head=head)), out)
     out = _sub(_PAN, repl("pan", lambda body, last2, s: REPLACEMENTS["pan"].format(last2=last2, suffix=s)), out)
     out = _sub(_EMAIL, repl("email", lambda full: REPLACEMENTS["email"].format(domain=full.split("@", 1)[1])), out)
     out = _sub(_CARD, repl("card", lambda *g: REPLACEMENTS["card"].format(last4=g[-1])), out)
     out = _sub(_AADHAAR, repl("aadhaar", lambda a, b, c: REPLACEMENTS["aadhaar"].format(last4=c)), out)
-    out = _sub(_MOBILE, repl("mobile", lambda head, tail: REPLACEMENTS["mobile"].format(last3=tail)), out)
-    out = _sub(_ACCOUNT, repl("account", lambda acc: REPLACEMENTS["account"].format(last2=acc[-2:])), out)
+    out = _sub(_MOBILE, repl("mobile", lambda head, tail: REPLACEMENTS["mobile"].format(last3=tail[-3:])), out)
     return out, findings
 
 

@@ -59,6 +59,8 @@ async def get_profile(profile_id: int, request: Request, user=Depends(get_curren
 
 @router.post("/profiles")
 async def save_profile(req: ProfileBlob, request: Request, user=Depends(get_current_user)):
+    if not security.check_origin(request):
+        raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     if not security.rate_limiter.allow("vault", security.client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests just now.")
     blob_bytes = len(req.blob.encode("utf-8"))
@@ -73,6 +75,8 @@ async def save_profile(req: ProfileBlob, request: Request, user=Depends(get_curr
 
 @router.put("/profiles/{profile_id}")
 async def update_profile(profile_id: int, req: ProfileBlob, request: Request, user=Depends(get_current_user)):
+    if not security.check_origin(request):
+        raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     if not security.rate_limiter.allow("vault", security.client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests just now.")
     blob_bytes = len(req.blob.encode("utf-8"))
@@ -86,6 +90,8 @@ async def update_profile(profile_id: int, req: ProfileBlob, request: Request, us
 
 @router.delete("/profiles/{profile_id}")
 async def delete_profile(profile_id: int, request: Request, user=Depends(get_current_user)):
+    if not security.check_origin(request):
+        raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     ok = store.delete_profile(user["id"], profile_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Profile not found.")
@@ -94,5 +100,7 @@ async def delete_profile(profile_id: int, request: Request, user=Depends(get_cur
 
 @router.delete("/profiles")
 async def wipe_profiles(request: Request, user=Depends(get_current_user)):
+    if not security.check_origin(request):
+        raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     removed = store.delete_all_profiles(user["id"])
     return {"deleted": removed}

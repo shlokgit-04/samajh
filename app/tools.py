@@ -14,7 +14,7 @@ def days_until(date_iso):
     return {"date_iso": date_iso, "days_until": (target - datetime.date.today()).days}
 
 
-def find_centres(centres, service="", area=""):
+def find_centres(centres, service="", area="", limit=30):
     """Filter centres by a service keyword and/or area keyword, case-insensitive."""
     service = (service or "").strip().lower()
     area = (area or "").strip().lower()
@@ -41,7 +41,7 @@ def find_centres(centres, service="", area=""):
             "phone": c.get("phone"),
             "services": c.get("services", []),
         })
-    return out[:8]
+    return out[: max(1, min(100, int(limit or 30)))]
 
 
 def execute_tool(name, args, forms, schemes=None, centres=None):

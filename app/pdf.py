@@ -9,23 +9,56 @@ from fpdf import FPDF
 
 # Per-language fonts found on common Linux distributions (Noto family).
 FONT_CANDIDATES = {
-    "hi": ["/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"],
-    "mr": ["/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"],
-    "ta": ["/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf"],
-    "te": ["/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf"],
-    "bn": ["/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf"],
-    "gu": ["/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf"],
-    "kn": ["/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf"],
-    "ml": ["/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf"],
-    "pa": ["/usr/share/fonts/truetype/noto/NotoSansGurmukhi-Regular.ttf"],
+    "hi": [
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+        r"C:\Windows\Fonts\mangal.ttf",
+    ],
+    "mr": [
+        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+        r"C:\Windows\Fonts\mangal.ttf",
+    ],
+    "ta": [
+        "/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
+    "te": [
+        "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
+    "bn": [
+        "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
+    "gu": [
+        "/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
+    "kn": [
+        "/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
+    "ml": [
+        "/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
+    "pa": [
+        "/usr/share/fonts/truetype/noto/NotoSansGurmukhi-Regular.ttf",
+        r"C:\Windows\Fonts\Nirmala.ttf",
+    ],
 }
 LATIN_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+    r"C:\Windows\Fonts\segoeui.ttf",
+    r"C:\Windows\Fonts\arial.ttf",
 ]
 LATIN_BOLD_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+    r"C:\Windows\Fonts\segoeuib.ttf",
+    r"C:\Windows\Fonts\arialbd.ttf",
 ]
 
 
@@ -40,22 +73,40 @@ def font_for(lang):
     return _first_existing(FONT_CANDIDATES.get(lang, [])) or _first_existing(LATIN_CANDIDATES)
 
 
-def _s(text):
-    """fpdf core fonts are latin-1; the Noto/DejaVu TTFs are unicode. Keep both happy."""
+def _s(text, unicode_ok=True):
+    """Keep Unicode TTFs and core Helvetica latin-1 fallback safe."""
     if text is None:
         return ""
-    return str(text).replace("\u20b9", "Rs.").replace("\t", "    ")
+    out = str(text).replace("\u20b9", "Rs.").replace("\t", "    ")
+    if not unicode_ok:
+        out = (
+            out.replace("\u2014", " - ")
+            .replace("\u2013", "-")
+            .replace("\u2018", "'")
+            .replace("\u2019", "'")
+            .replace("\u201c", '"')
+            .replace("\u201d", '"')
+            .replace("\u2022", "-")
+            .replace("\u2026", "...")
+        )
+        out = out.encode("latin-1", "replace").decode("latin-1")
+    return out
 
 
 class ChecklistPDF(FPDF):
+    _unicode = True
+
+    def _txt(self, text):
+        return _s(text, unicode_ok=self._unicode)
+
     def header(self):
         self.set_font(self._font, "B", 16)
         self.set_text_color(31, 31, 31)
-        self.multi_cell(0, 9, _s(self.doc_title), new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, 9, self._txt(self.doc_title), new_x="LMARGIN", new_y="NEXT")
         if self.doc_subtitle:
             self.set_font(self._font, "", 10)
             self.set_text_color(110, 105, 95)
-            self.multi_cell(0, 5.5, _s(self.doc_subtitle), new_x="LMARGIN", new_y="NEXT")
+            self.multi_cell(0, 5.5, self._txt(self.doc_subtitle), new_x="LMARGIN", new_y="NEXT")
         self.set_draw_color(184, 55, 31)
         self.set_line_width(0.6)
         y = self.get_y() + 1.5
@@ -66,14 +117,14 @@ class ChecklistPDF(FPDF):
         self.set_y(-14)
         self.set_font(self._font, "", 8)
         self.set_text_color(130, 125, 115)
-        self.cell(0, 5, _s("Samajh | Verify every detail on the official portal before you act."), align="L")
+        self.cell(0, 5, self._txt("Samajh | Verify every detail on the official portal before you act."), align="L")
         self.cell(0, 5, f"{self.page_no()}", align="R")
 
     def section(self, heading):
         self.ln(2)
         self.set_font(self._font, "B", 12)
         self.set_text_color(184, 55, 31)
-        self.multi_cell(0, 7, _s(heading), new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, 7, self._txt(heading), new_x="LMARGIN", new_y="NEXT")
         self.set_text_color(31, 31, 31)
         self.set_font(self._font, "", 11)
 
@@ -86,7 +137,7 @@ class ChecklistPDF(FPDF):
             self.set_x(x + 7)
         else:
             self.set_x(x + 2)
-        self.multi_cell(0, 6.2, _s(prefix + str(text)), new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, 6.2, self._txt(prefix + str(text)), new_x="LMARGIN", new_y="NEXT")
 
     def draw_box_check(self, x, y, w, h):
         self.set_draw_color(90, 85, 78)
@@ -97,7 +148,7 @@ class ChecklistPDF(FPDF):
         self.ln(1)
         self.set_font(self._font, "", 9.5)
         self.set_text_color(110, 105, 95)
-        self.multi_cell(0, 5.5, _s(text), new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, 5.5, self._txt(text), new_x="LMARGIN", new_y="NEXT")
         self.set_text_color(31, 31, 31)
 
     def link_line(self, url):
@@ -106,7 +157,7 @@ class ChecklistPDF(FPDF):
         self.ln(1)
         self.set_font(self._font, "", 10)
         self.set_text_color(40, 80, 180)
-        self.multi_cell(0, 5.5, _s(url), link=url, new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, 5.5, self._txt(url), link=url, new_x="LMARGIN", new_y="NEXT")
         self.set_text_color(31, 31, 31)
 
 
@@ -130,9 +181,11 @@ def build_checklist_pdf(title, subtitle, sections, lang="en", notes="", official
             pdf.add_font("Indic", "B", indic)
             pdf.set_fallback_fonts(["Indic"])
         pdf._font = "Body"
+        pdf._unicode = True
         pdf.set_font("Body", "B", 16)
     else:
         pdf._font = "Helvetica"
+        pdf._unicode = False
         pdf.set_font("Helvetica", "B", 16)
     pdf.add_page()
     for section in sections:

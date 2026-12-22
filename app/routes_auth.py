@@ -19,6 +19,12 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+def _is_admin_user(user) -> bool:
+    if not user:
+        return False
+    return bool(user.get("is_admin")) or (user["email"].lower() in config.ADMIN_EMAILS)
+
+
 def _public_user(user):
     return {
         "id": user["id"],
@@ -31,39 +37,73 @@ def _public_user(user):
         "phone": user["phone"],
         "created_at": user["created_at"],
         "consented": bool(user.get("consented_at")),
+        "ai_consent": bool(user.get("ai_consent")),
+        "is_admin": _is_admin_user(user),
     }
 
 
-def _set_session_cookie(response, token):
-    # Secure is forced on real HTTPS deployments (Render sets RENDER in env).
+def _is_secure_request(request: Request | None = None) -> bool:
     import os as _os
-    secure = config.COOKIE_SECURE or bool(_os.environ.get("RENDER"))
+
+    if config.COOKIE_SECURE or config.IS_PRODUCTION:
+        return True
+    if any(_os.environ.get(k) for k in ("RENDER", "RAILWAY_ENVIRONMENT", "FLY_APP_NAME", "DYNO")):
+        return True
+    if request is not None:
+        if request.url.scheme == "https":
+            return True
+        if config.TRUST_PROXY_HEADERS and request.headers.get("x-forwarded-proto", "").lower() == "https":
+            return True
+    return False
+
+
+def _set_session_cookie(response, token, request: Request | None = None):
     response.set_cookie(
         key=config.COOKIE_NAME,
         value=token,
         max_age=config.ACCESS_TOKEN_DAYS * 86400,
         httponly=True,
         samesite="strict",
-        secure=secure,
+        secure=_is_secure_request(request),
         path="/",
     )
 
 
-def get_current_user(request: Request):
-    """Resolve the signed-in user from the session cookie (or Bearer token)."""
+def _clear_session_cookie(response, request: Request | None = None):
+    response.delete_cookie(
+        config.COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="strict",
+        secure=_is_secure_request(request),
+    )
+
+
+def _extract_token(request: Request) -> str | None:
     token = request.cookies.get(config.COOKIE_NAME)
     if not token:
         auth = request.headers.get("authorization", "")
         if auth.lower().startswith("bearer "):
             token = auth[7:].strip()
+    return token
+
+
+def get_current_user(request: Request):
+    """Resolve the signed-in user from cookie/Bearer, enforcing revocation and token_version."""
+    token = _extract_token(request)
     if not token:
         raise HTTPException(status_code=401, detail="Please sign in to use this feature.")
     payload = security.decode_token(token)
     if not payload:
         raise HTTPException(status_code=401, detail="Your session has expired. Please sign in again.")
+    jti = payload.get("jti")
+    if jti and store.is_token_revoked(jti):
+        raise HTTPException(status_code=401, detail="This session has been signed out. Please sign in again.")
     user = store.get_user(int(payload["sub"]))
     if not user:
         raise HTTPException(status_code=401, detail="This account no longer exists.")
+    if int(payload.get("ver", 0)) != int(user.get("token_version") or 0):
+        raise HTTPException(status_code=401, detail="Your session was invalidated. Please sign in again.")
     return user
 
 
@@ -76,7 +116,7 @@ def optional_user(request: Request):
 
 
 def require_admin(user=Depends(get_current_user)):
-    if user["email"].lower() not in config.ADMIN_EMAILS:
+    if not _is_admin_user(user):
         raise HTTPException(status_code=403, detail="This action needs an administrator account.")
     return user
 
@@ -119,8 +159,8 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         consented=True,
     )
     store.log_security(email, "register_ok", ip)
-    token = security.create_token(user_id, req.role)
-    _set_session_cookie(response, token)
+    token = security.create_token(user_id, req.role, token_version=0)
+    _set_session_cookie(response, token, request)
     user = store.get_user(user_id)
     return {"user": _public_user(user), "langs": list(config.SUPPORTED_LANGS)}
 
@@ -134,15 +174,34 @@ async def login(req: LoginRequest, request: Request, response: Response):
         store.log_security(email, "login_failed", ip)
         raise HTTPException(status_code=401, detail="Email or password is incorrect.")
     store.log_security(email, "login_ok", ip)
-    token = security.create_token(user["id"], user["role"])
-    _set_session_cookie(response, token)
+    token = security.create_token(user["id"], user["role"], token_version=user.get("token_version") or 0)
+    _set_session_cookie(response, token, request)
     return {"user": _public_user(user)}
 
 
 @router.post("/logout")
 async def logout(request: Request, response: Response):
     _guard(request)
-    response.delete_cookie(config.COOKIE_NAME, path="/")
+    tokens_to_revoke = set()
+    cookie_tok = request.cookies.get(config.COOKIE_NAME)
+    if cookie_tok:
+        tokens_to_revoke.add(cookie_tok)
+    auth_hdr = request.headers.get("authorization", "")
+    if auth_hdr.lower().startswith("bearer "):
+        bearer_tok = auth_hdr[7:].strip()
+        if bearer_tok:
+            tokens_to_revoke.add(bearer_tok)
+    for tok in tokens_to_revoke:
+        payload = security.decode_token(tok)
+        if payload and payload.get("jti"):
+            store.revoke_token(payload["jti"], payload.get("exp", 0))
+            bm = getattr(request.app.state, "browser_manager", None)
+            if bm is not None:
+                try:
+                    bm.close_user_sessions(int(payload["sub"]))
+                except Exception:  # noqa: BLE001
+                    pass
+    _clear_session_cookie(response, request)
     return {"ok": True}
 
 
@@ -164,12 +223,14 @@ async def update_me(req: ProfileUpdate, request: Request, user=Depends(get_curre
         raise HTTPException(status_code=400, detail="Unknown occupation selected.")
     if "lang" in fields and fields["lang"] not in config.SUPPORTED_LANGS:
         raise HTTPException(status_code=400, detail="Unknown language selected.")
+    if "ai_consent" in fields:
+        fields["ai_consent"] = 1 if fields["ai_consent"] else 0
     store.update_user(user["id"], **fields)
     return _public_user(store.get_user(user["id"]))
 
 
 @router.post("/password")
-async def change_password(req: PasswordChange, request: Request, user=Depends(get_current_user)):
+async def change_password(req: PasswordChange, request: Request, response: Response, user=Depends(get_current_user)):
     _guard(request)
     if not security.verify_password(req.current_password, user["password_hash"]):
         store.log_security(user["email"], "password_change_failed", security.client_ip(request))
@@ -177,25 +238,98 @@ async def change_password(req: PasswordChange, request: Request, user=Depends(ge
     if len(req.new_password) < 8:
         raise HTTPException(status_code=400, detail="Use a new password of at least 8 characters.")
     store.update_user(user["id"], password_hash=security.hash_password(req.new_password))
+    store.bump_token_version(user["id"])
+    fresh_user = store.get_user(user["id"])
+    new_token = security.create_token(
+        fresh_user["id"], fresh_user["role"], token_version=fresh_user.get("token_version") or 0
+    )
+    _set_session_cookie(response, new_token, request)
     store.log_security(user["email"], "password_changed", security.client_ip(request))
     return {"ok": True}
 
 
+@router.post("/admin-bootstrap")
+async def admin_bootstrap(request: Request, user=Depends(get_current_user)):
+    """One-time admin promotion using server-configured ADMIN_BOOTSTRAP_TOKEN."""
+    ip = _guard(request, bucket="admin")
+    if not config.ADMIN_BOOTSTRAP_TOKEN:
+        raise HTTPException(status_code=404, detail="Admin bootstrap is not enabled on this server.")
+    body = await request.json()
+    supplied = str(body.get("token") or "")
+    if not security.constant_time_eq(supplied, config.ADMIN_BOOTSTRAP_TOKEN):
+        store.log_security(user["email"], "admin_bootstrap_failed", ip)
+        raise HTTPException(status_code=403, detail="Invalid bootstrap token.")
+    store.update_user(user["id"], is_admin=1)
+    store.log_admin_audit(user["id"], user["email"], "admin_bootstrap_ok", user["email"], ip)
+    return {"ok": True, "is_admin": True}
+
+
 @router.get("/export")
 async def export_data(request: Request, user=Depends(get_current_user)):
-    """Right of access: everything we hold about the user, as a JSON download."""
+    """Right of access: decrypted export of user-owned data (never raw blobs or server secrets)."""
+    import json as _json
+
     _guard(request)
-    data = store.export_user_data(user["id"])
-    payload = JSONResponse(content=data)
-    payload.headers["Content-Disposition"] = f'attachment; filename="samajh-data-{user["id"]}.json"'
+    raw = store.export_user_data(user["id"])
+    uid = user["id"]
+
+    # Decrypt user-owned encrypted metadata columns safely and drop raw ciphertext bytes.
+    scans_out = []
+    for s in raw.get("scans", []):
+        item = {k: v for k, v in s.items() if not k.endswith("_enc")}
+        for col, out_key in (("label_enc", "label_info"), ("description_enc", "description"), ("metadata_enc", "extracted_metadata")):
+            b = s.get(col)
+            if b:
+                dec = security.safe_decrypt(uid, b)
+                if dec:
+                    try:
+                        item[out_key] = _json.loads(dec.decode("utf-8"))
+                    except (ValueError, UnicodeDecodeError):
+                        item[out_key] = dec.decode("utf-8", errors="replace")
+        scans_out.append(item)
+    raw["scans"] = scans_out
+
+    convs_out = []
+    for c in raw.get("conversations", []):
+        dec_title = security.safe_decrypt(uid, c.get("title_enc") or b"")
+        convs_out.append({
+            "id": c["id"],
+            "title": dec_title.decode("utf-8", errors="replace") if dec_title else "Conversation",
+            "lang": c.get("lang"),
+            "pinned": bool(c.get("pinned")),
+            "created_at": c.get("created_at"),
+            "updated_at": c.get("updated_at"),
+        })
+    raw["conversations"] = convs_out
+
+    msgs_out = []
+    for m in raw.get("messages", []):
+        dec_content = security.safe_decrypt(uid, m.get("content_enc") or b"")
+        msgs_out.append({
+            "id": m["id"],
+            "conversation_id": m["conversation_id"],
+            "role": m["role"],
+            "content": dec_content.decode("utf-8", errors="replace") if dec_content else "",
+            "created_at": m.get("created_at"),
+        })
+    raw["messages"] = msgs_out
+
+    payload = JSONResponse(content=raw)
+    payload.headers["Content-Disposition"] = f'attachment; filename="samajh-data-{uid}.json"'
     return payload
 
 
 @router.delete("/me")
 async def delete_account(request: Request, response: Response, user=Depends(get_current_user)):
-    """Right to erasure: delete the account and every stored scan immediately."""
+    """Right to erasure: delete the account, browser sessions, chats, and every Vault file immediately."""
     _guard(request)
+    bm = getattr(request.app.state, "browser_manager", None)
+    if bm is not None:
+        try:
+            bm.close_user_sessions(user["id"])
+        except Exception:  # noqa: BLE001
+            pass
     store.delete_user(user["id"])
     store.log_security(user["email"], "account_deleted", security.client_ip(request))
-    response.delete_cookie(config.COOKIE_NAME, path="/")
+    _clear_session_cookie(response, request)
     return {"ok": True, "message": "Your account and all stored data have been deleted."}

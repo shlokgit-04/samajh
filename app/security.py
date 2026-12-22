@@ -30,9 +30,15 @@ _secret_cache = {"value": None, "lock": threading.Lock()}
 
 
 def _load_or_create_secret():
-    """APP_SECRET_KEY from the environment, else a generated local key file."""
+    """APP_SECRET_KEY from the environment, else a generated local dev key file."""
     if config.APP_SECRET_KEY:
+        if config.IS_PRODUCTION and len(config.APP_SECRET_KEY) < 24:
+            raise RuntimeError("APP_SECRET_KEY must be at least 24 characters in production.")
         return config.APP_SECRET_KEY.encode("utf-8")
+    if config.IS_PRODUCTION:
+        raise RuntimeError(
+            "APP_SECRET_KEY is required when ENV=production. Refusing to generate an ephemeral secret."
+        )
     os.makedirs(config.DATA_DIR, exist_ok=True)
     path = os.path.join(config.DATA_DIR, ".secret.key")
     if os.path.exists(path):
@@ -67,11 +73,13 @@ def verify_password(password, password_hash):
 
 # ---------------------------------------------------------------- sessions
 
-def create_token(user_id, role, days=None):
+def create_token(user_id, role, days=None, token_version=0):
     now = int(time.time())
     payload = {
         "sub": str(user_id),
         "role": role,
+        "ver": int(token_version or 0),
+        "jti": secrets.token_urlsafe(16),
         "iat": now,
         "exp": now + (days or config.ACCESS_TOKEN_DAYS) * 86400,
         "iss": JWT_ISSUER,
@@ -157,25 +165,54 @@ rate_limiter = RateLimiter(config.RATE_LIMITS)
 
 
 def client_ip(request):
-    """Best-effort client IP, honouring X-Forwarded-For behind a proxy."""
-    fwd = request.headers.get("x-forwarded-for", "")
-    if fwd:
-        return fwd.split(",")[0].strip()
+    """Client IP; trusts X-Forwarded-For ONLY when explicitly behind a trusted proxy."""
+    if config.TRUST_PROXY_HEADERS:
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
 
 
 def check_origin(request):
-    """CSRF belt-and-braces: mutating same-site requests must carry the right Origin."""
-    origin = request.headers.get("origin")
-    if not origin:
-        return True  # non-browser client; cookie SameSite=Strict still applies
-    host = request.headers.get("host", "")
-    try:
-        from urllib.parse import urlparse
+    """CSRF defense: mutating requests must match Host (or explicit ALLOWED_ORIGINS)."""
+    from urllib.parse import urlparse
 
-        return urlparse(origin).netloc == host
+    origin = request.headers.get("origin")
+    referer = request.headers.get("referer")
+    candidate = origin or referer
+    if not candidate:
+        return True  # non-browser client; cookie SameSite=Strict still applies
+    if origin and origin.strip().lower() == "null":
+        return False
+    host = (request.headers.get("host") or "").strip().lower()
+    try:
+        parsed = urlparse(candidate)
     except Exception:  # noqa: BLE001
         return False
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    if parsed.netloc.lower() == host:
+        return True
+    origin_base = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+    if origin_base in [o.lower() for o in config.ALLOWED_ORIGINS]:
+        return True
+    return False
+
+
+async def stream_read_limited(upload_file, max_bytes: int) -> bytes:
+    """Read an UploadFile in chunks, aborting immediately if size exceeds max_bytes."""
+    chunks = []
+    total = 0
+    chunk_size = 64 * 1024
+    while True:
+        chunk = await upload_file.read(chunk_size)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise ValueError("file_too_large")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def constant_time_eq(a, b):

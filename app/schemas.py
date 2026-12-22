@@ -95,6 +95,7 @@ class ProfileUpdate(BaseModel):
     lang: Optional[str] = None
     area: Optional[str] = Field(default=None, max_length=120)
     phone: Optional[str] = Field(default=None, max_length=20)
+    ai_consent: Optional[bool] = None
 
 
 class PasswordChange(BaseModel):

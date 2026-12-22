@@ -1,44 +1,44 @@
 /* ============================================================
-   Samajh Auto-fill — privacy-first, client-side only.
-   Your profile values are encrypted in THIS browser with a key
-   derived from your passphrase (PBKDF2-SHA256, 250k iterations).
-   The server only ever receives and stores opaque ciphertext.
-   Confidential fields are masked on screen until you reveal them.
+   Samajh Auto-fill — privacy-first, client-side E2EE profile.
+   Values are encrypted in THIS browser with AES-256-GCM using a
+   key derived from your passphrase (PBKDF2-SHA256, 250k rounds).
+   The server only ever receives opaque ciphertext it cannot open.
    ============================================================ */
+
+import { escHtml } from "./safe_md.js";
 
 const $ = (id) => document.getElementById(id);
 
-/* ---------- PII masking (mirrors the server rules) ---------- */
+const EYE_CLOSED_SVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.77 21.77 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+const EYE_OPEN_SVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 const MASK_RULES = [
-  { name: "aadhaar", re: /(?<!\d)(\d{4})[ -]?(\d{4})[ -]?(\d{4})(?!\d)/g, out: (m) => "•••• •••• " + m[3] },
-  { name: "pan", re: /(?<![A-Z0-9])([A-Z]{5})(\d{4})([A-Z])(?![A-Z0-9])/g, out: (m) => "•••••" + m[2] + m[3] },
-  { name: "email", re: /(?<![\w.])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.])/g, out: (m) => "•••@" + m[0].split("@")[1] },
-  { name: "mobile", re: /(?<!\d)(?:\+?91[- ]?|0(?!\d))?([6-9]\d{4})[ -]?(\d{5})(?!\d)/g, out: (m) => "••••• " + m[2] },
-  { name: "ifsc", re: /(?<![A-Za-z0-9])([A-Z]{4})(0[A-Z0-9]{6})(?![A-Za-z0-9])/g, out: (m) => m[1] + "0••••••" },
-  { name: "card", re: /(?<!\d)(\d{4})[ -]?(\d{4})[ -]?(\d{4})[ -]?(\d{4,7})(?!\d)/g, out: (m) => "•••• •••• •••• " + m[4] },
-  { name: "account", re: /(?:a\/c|account|acct)\.?\s*(?:no\.?|number|#)?[: ]{0,3}(\d{9,18})/gi, out: (m) => "•••••••" + m[1].slice(-2) },
-  { name: "passport", re: /(?<![A-Za-z0-9])([A-Z])(\d{7})(?![A-Za-z0-9])/g, out: (m) => m[1] + "•••••••" },
+  { re: /(?<!\d)(\d{4})[ -]?(\d{4})[ -]?(\d{4})(?!\d)/g, out: (m) => "•••• •••• " + m[3] },
+  { re: /(?<![A-Z0-9])([A-Z]{5})(\d{4})([A-Z])(?![A-Z0-9])/g, out: (m) => "•••••" + m[2] + m[3] },
+  { re: /(?<![\w.])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.])/g, out: (m) => "•••@" + m[0].split("@")[1] },
+  { re: /(?<!\d)(?:\+?91[- ]?|0(?!\d))?([6-9]\d{4})[ -]?(\d{5})(?!\d)/g, out: (m) => "••••• " + String(m[2]).slice(-3) },
+  { re: /(?<![A-Za-z0-9])([A-Z]{4})(0[A-Z0-9]{6})(?![A-Za-z0-9])/g, out: (m) => m[1] + "0••••••" },
+  { re: /(?<!\d)(\d{4})[ -]?(\d{4})[ -]?(\d{4})[ -]?(\d{4,7})(?!\d)/g, out: (m) => "•••• •••• •••• " + m[4] },
+  { re: /(?:a\/c|account|acct)\.?\s*(?:no\.?|number|#)?[: ]{0,3}(\d{9,18})/gi, out: (m) => "•••••••" + m[1].slice(-2) },
+  { re: /(?<![A-Za-z0-9])([A-Z])(\d{7})(?![A-Za-z0-9])/g, out: (m) => m[1] + "•••••••" },
 ];
 
-const SENSITIVE_FIELDS = new Set([
-  "aadhaar_no", "pan_no", "mobile", "email", "account_no", "ifsc", "card_no",
-]);
+const SENSITIVE_FIELDS = new Set(["aadhaar_no", "pan_no", "mobile", "email"]);
 
 function maskValue(value) {
   let out = String(value ?? "");
   if (!out) return "";
   for (const rule of MASK_RULES) {
-    out = out.replace(rule.re, (...args) => {
-      const groups = args.slice(0, -2);
-      return rule.out(groups);
-    });
+    out = out.replace(rule.re, (...args) => rule.out(args.slice(0, -2)));
   }
   return out;
 }
 
-/* ---------- WebCrypto helpers ---------- */
 const PBKDF2_ITERATIONS = 250000;
 const LS_LOCAL_BLOB = "samajh_af_local_v1";
+const LS_SYNCED_ID = "samajh_af_synced_id_v1";
 
 function randomB64(n) {
   const bytes = new Uint8Array(n);
@@ -54,14 +54,15 @@ function b64ToBytes(b64) {
 }
 
 function bytesToB64(bytes) {
-  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+  let bin = "";
+  const arr = new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+  return btoa(bin);
 }
 
 async function deriveKey(passphrase, saltB64) {
   const enc = new TextEncoder();
-  const base = await crypto.subtle.importKey(
-    "raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]
-  );
+  const base = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
     { name: "PBKDF2", salt: b64ToBytes(saltB64), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
     base,
@@ -76,10 +77,7 @@ async function encryptProfile(passphrase, obj) {
   const iv = randomB64(12);
   const key = await deriveKey(passphrase, salt);
   const plain = new TextEncoder().encode(JSON.stringify(obj));
-  const cipher = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: b64ToBytes(iv) }, key, plain
-  );
-  // bundle = v1.salt.iv.ciphertext — all base64, opaque to everyone but this browser
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv: b64ToBytes(iv) }, key, plain);
   return `v1.${salt}.${iv}.${bytesToB64(new Uint8Array(cipher))}`;
 }
 
@@ -88,20 +86,21 @@ async function decryptProfile(passphrase, bundle) {
   if (parts.length !== 4 || parts[0] !== "v1") throw new Error("bad-bundle");
   const key = await deriveKey(passphrase, parts[1]);
   const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: b64ToBytes(parts[2]) }, key, b64ToBytes(parts[3])
+    { name: "AES-GCM", iv: b64ToBytes(parts[2]) },
+    key,
+    b64ToBytes(parts[3])
   );
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-/* ---------- module state ---------- */
 const PROFILE_FIELDS = [
   { id: "full_name", label: "Full name" },
   { id: "guardian_name", label: "Father's / mother's / spouse's name" },
   { id: "dob", label: "Date of birth", type: "date" },
   { id: "mobile", label: "Mobile number", sensitive: true },
   { id: "email", label: "Email", sensitive: true },
-  { id: "aadhaar_no", label: "Aadhaar number", sensitive: true },
-  { id: "pan_no", label: "PAN", sensitive: true },
+  { id: "aadhaar_no", label: "Aadhaar number (optional)", sensitive: true },
+  { id: "pan_no", label: "PAN (optional)", sensitive: true },
   { id: "occupation", label: "Occupation" },
   { id: "house", label: "House / flat no." },
   { id: "street", label: "Street / road / lane" },
@@ -114,9 +113,10 @@ const PROFILE_FIELDS = [
   { id: "pincode", label: "PIN code" },
 ];
 
-let passphrase = null;      // lives only in this tab's memory
-let profile = null;         // decrypted values, this tab only
-let localBundle = null;     // ciphertext kept in localStorage
+let passphrase = null;
+let profile = null; // Canonical plaintext model (never polluted with mask bullets!)
+let draftValues = {}; // Separate live edits tracking so blurred masked inputs don't overwrite real data
+let localBundle = null;
 let templates = [];
 let revealed = new Set();
 
@@ -129,7 +129,6 @@ function toast(msg) {
   toast._t = setTimeout(() => { el.hidden = true; }, 3200);
 }
 
-/* ---------- lock / unlock ---------- */
 async function unlock() {
   const pass = $("af-passphrase").value;
   if (!pass || pass.length < 8) {
@@ -138,85 +137,119 @@ async function unlock() {
   }
   try {
     let bundle = localStorage.getItem(LS_LOCAL_BLOB);
+    // Attempt pulling synced ciphertext from server if signed in and no local copy exists.
+    if (!bundle && window.SAMAJH_USER) {
+      const listRes = await fetch("/api/vault/profiles", { credentials: "same-origin" });
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const first = (listData.profiles || [])[0];
+        if (first) {
+          const getRes = await fetch(`/api/vault/profiles/${first.id}`, { credentials: "same-origin" });
+          if (getRes.ok) {
+            const full = await getRes.json();
+            if (full && full.blob) {
+              bundle = full.blob;
+              localStorage.setItem(LS_LOCAL_BLOB, bundle);
+              localStorage.setItem(LS_SYNCED_ID, String(first.id));
+            }
+          }
+        }
+      }
+    }
     if (bundle) {
       profile = await decryptProfile(pass, bundle);
       toast("Profile unlocked.");
     } else {
       profile = {};
-      toast("New secure profile created. Fill it and save.");
+      toast("New encrypted profile created. Add details and save.");
     }
+    draftValues = { ...profile };
     passphrase = pass;
     localBundle = bundle || null;
+    $("af-passphrase").value = "";
     setUnlocked(true);
     renderProfileFields();
     renderFillGrid();
-  } catch (e) {
+  } catch {
     toast("Wrong passphrase for the saved profile.");
   }
 }
 
 function setUnlocked(on) {
-  $("af-lock-badge").textContent = on ? "Unlocked · encrypted on this device" : "Locked";
-  $("af-lock-badge").dataset.locked = on ? "false" : "true";
-  $("af-lock-hint").hidden = on;
-  $("af-profile-fields").hidden = !on;
-  $("af-passphrase").disabled = on;
-  $("af-unlock-btn").hidden = on;
+  const badge = $("af-lock-badge");
+  if (badge) {
+    badge.textContent = on ? "Unlocked — encrypted on this device" : "Locked";
+    badge.dataset.locked = on ? "false" : "true";
+  }
+  if ($("af-lock-hint")) $("af-lock-hint").hidden = on;
+  if ($("af-profile-fields")) $("af-profile-fields").hidden = !on;
+  if ($("af-passphrase")) $("af-passphrase").disabled = on;
+  if ($("af-unlock-btn")) $("af-unlock-btn").hidden = on;
+  if ($("af-relock-btn")) $("af-relock-btn").hidden = !on;
   if (!on) {
     passphrase = null;
     profile = null;
+    draftValues = {};
     revealed.clear();
   }
 }
 
 async function saveProfile() {
   if (!passphrase || profile === null) return;
-  const values = collectProfileValues();
-  if (!Object.values(values).some((v) => String(v || "").trim())) {
-    toast("Fill at least one value before saving.");
+  const values = {};
+  PROFILE_FIELDS.forEach((f) => {
+    values[f.id] = String(draftValues[f.id] ?? "").trim();
+  });
+  if (!Object.values(values).some(Boolean)) {
+    toast("Fill at least one field before saving.");
     return;
   }
   const bundle = await encryptProfile(passphrase, values);
   localBundle = bundle;
   localStorage.setItem(LS_LOCAL_BLOB, bundle);
-  profile = values;
+  profile = { ...values };
+  draftValues = { ...values };
 
-  // optional server sync: ciphertext only, the server cannot open it
   const note = $("af-sync-note");
-  note.textContent = "Saved on this device (encrypted).";
+  if (note) note.textContent = "Saved encrypted on this device.";
   if (window.SAMAJH_USER) {
     try {
-      const res = await fetch("/api/vault/profiles", {
-        method: "POST",
+      const existingId = localStorage.getItem(LS_SYNCED_ID);
+      const url = existingId ? `/api/vault/profiles/${encodeURIComponent(existingId)}` : "/api/vault/profiles";
+      const method = existingId ? "PUT" : "POST";
+      let res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify({ name: "Main profile", blob: bundle }),
       });
+      if (existingId && res.status === 404) {
+        localStorage.removeItem(LS_SYNCED_ID);
+        res = await fetch("/api/vault/profiles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ name: "Main profile", blob: bundle }),
+        });
+      }
       if (res.ok) {
-        note.textContent = "Saved encrypted on this device + encrypted copy on the server (it cannot be read there).";
-      } else {
-        note.textContent = "Saved encrypted on this device. Server copy skipped (sign in to sync).";
+        const saved = await res.json();
+        if (saved && saved.id) localStorage.setItem(LS_SYNCED_ID, String(saved.id));
+        if (note) note.textContent = "Saved encrypted on this device and synced as opaque ciphertext to your account.";
+      } else if (note) {
+        note.textContent = "Saved encrypted on this device. Account sync skipped.";
       }
     } catch {
-      note.textContent = "Saved encrypted on this device.";
+      if (note) note.textContent = "Saved encrypted on this device (offline).";
     }
   }
-  toast("Profile saved, encrypted.");
+  toast("Profile saved encrypted.");
   renderFillGrid();
 }
 
-function collectProfileValues() {
-  const values = {};
-  PROFILE_FIELDS.forEach((f) => {
-    const el = $("af-f-" + f.id);
-    values[f.id] = el ? el.value.trim() : "";
-  });
-  return values;
-}
-
-/* ---------- profile fields UI ---------- */
 function renderProfileFields() {
   const grid = $("af-fields-grid");
+  if (!grid) return;
   grid.innerHTML = "";
   PROFILE_FIELDS.forEach((f) => {
     const wrap = document.createElement("label");
@@ -227,79 +260,92 @@ function renderProfileFields() {
     input.id = "af-f-" + f.id;
     input.type = f.type || "text";
     input.autocomplete = "off";
-    input.value = (profile && profile[f.id]) || "";
+
+    const currentRaw = String(draftValues[f.id] ?? "");
+    input.value = f.sensitive && currentRaw && !revealed.has(f.id) ? maskValue(currentRaw) : currentRaw;
+
+    input.addEventListener("input", () => {
+      draftValues[f.id] = input.value;
+    });
+
     if (f.sensitive) {
+      input.addEventListener("focus", () => {
+        input.value = String(draftValues[f.id] ?? "");
+      });
+      input.addEventListener("blur", () => {
+        draftValues[f.id] = input.value;
+        if (!revealed.has(f.id) && input.value) {
+          input.value = maskValue(draftValues[f.id]);
+        }
+      });
+
       const eye = document.createElement("button");
       eye.type = "button";
       eye.className = "af-eye";
-      eye.textContent = "🙈";
-      eye.setAttribute("aria-label", "Show or hide " + f.label);
-      eye.addEventListener("click", () => {
+      eye.innerHTML = revealed.has(f.id) ? EYE_OPEN_SVG : EYE_CLOSED_SVG;
+      eye.setAttribute("aria-label", "Toggle visibility for " + f.label);
+      eye.addEventListener("click", (e) => {
+        e.preventDefault();
         if (revealed.has(f.id)) {
           revealed.delete(f.id);
-          input.value = maskValue(input.value);
-          eye.textContent = "🙈";
+          input.value = maskValue(draftValues[f.id] ?? "");
+          eye.innerHTML = EYE_CLOSED_SVG;
         } else {
           revealed.add(f.id);
-          const masked = input.value;
-          input.value = (profile && profile[f.id]) || "";
-          eye.textContent = "👁";
+          input.value = String(draftValues[f.id] ?? "");
+          eye.innerHTML = EYE_OPEN_SVG;
         }
-      });
-      input.addEventListener("blur", () => {
-        if (!revealed.has(f.id) && input.value) input.value = maskValue(input.value);
-      });
-      input.addEventListener("focus", () => {
-        if (!revealed.has(f.id) && input.value) input.value = (profile && profile[f.id]) || "";
       });
       wrap.appendChild(eye);
     }
+
     wrap.appendChild(span);
     wrap.appendChild(input);
     grid.appendChild(wrap);
   });
-  // mask sensitive values that came back from storage, on load
-  PROFILE_FIELDS.forEach((f) => {
-    if (!f.sensitive) return;
-    const input = $("af-f-" + f.id);
-    if (input && input.value && !revealed.has(f.id)) input.value = maskValue(input.value);
-  });
 }
 
-/* ---------- templates + fill ---------- */
 async function loadTemplates() {
   const select = $("af-template-select");
+  if (!select) return;
   try {
     const res = await fetch("/api/autofill/templates", { credentials: "same-origin" });
     const data = await res.json();
-    templates = data.templates || [];
+    templates = Array.isArray(data.templates) ? data.templates : [];
   } catch {
     templates = [];
   }
   select.innerHTML = "";
-  if (!templates.length) {
-    select.innerHTML = '<option value="">Templates unavailable</option>';
-    return;
-  }
-  select.innerHTML = '<option value="">Choose a form…</option>' +
-    templates.map((t) => `<option value="${t.id}">${t.name}</option>`).join("");
-  $("af-proof-note").textContent = "";
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = templates.length ? "Choose a form" : "Templates unavailable";
+  select.appendChild(placeholder);
+
+  templates.forEach((t) => {
+    const opt = document.createElement("option");
+    opt.value = String(t.id || "");
+    opt.textContent = String(t.name || "");
+    select.appendChild(opt);
+  });
+  if ($("af-proof-note")) $("af-proof-note").textContent = "";
   renderFillGrid();
 }
 
 function currentTemplate() {
-  return templates.find((t) => t.id === $("af-template-select").value) || null;
+  const sel = $("af-template-select");
+  return sel ? templates.find((t) => t.id === sel.value) || null : null;
 }
 
-function valueFor(profileKey, profile) {
-  if (!profile) return "";
-  return String(profile[profileKey] || "").trim();
+function valueFor(profileKey, obj) {
+  if (!obj) return "";
+  return String(obj[profileKey] || "").trim();
 }
 
 function renderFillGrid() {
   const grid = $("af-fill-grid");
-  const tpl = currentTemplate();
   const proof = $("af-proof-note");
+  if (!grid || !proof) return;
+  const tpl = currentTemplate();
   $("af-copy-btn").disabled = true;
   $("af-print-btn").disabled = true;
   $("af-download-btn").disabled = true;
@@ -311,20 +357,26 @@ function renderFillGrid() {
   proof.textContent = tpl.proofs && tpl.proofs.length
     ? "Documents to carry: " + tpl.proofs.join(" · ") + (tpl.office ? ` · Where: ${tpl.office}` : "")
     : "";
-  const fields = tpl.fields.map((f) => {
+
+  grid.innerHTML = (tpl.fields || []).map((f) => {
     const val = valueFor(f.profile, profile);
-    const masked = SENSITIVE_FIELDS.has(f.profile) ? maskValue(val) : val;
+    const display = SENSITIVE_FIELDS.has(f.profile) ? maskValue(val) : val;
+    const label = String(f.label || "") + (f.required ? " *" : "");
     return `
       <label class="af-field${f.sensitive ? " is-sensitive" : ""}${f.required && !val ? " is-missing" : ""}">
-        <span>${f.label}${f.required ? " *" : ""}</span>
-        <input readonly data-fill value="${masked.replace(/"/g, "&quot;")}" />
+        <span>${escHtml(label)}</span>
+        <input readonly data-fill value="${escHtml(display)}" />
       </label>`;
   }).join("");
-  const missing = tpl.fields.filter((f) => f.required && !valueFor(f.profile, profile));
-  grid.innerHTML = fields + (missing.length
-    ? `<p class="af-missing muted small">${missing.length} required value${missing.length > 1 ? "s" : ""} missing from your profile — add them above and save.</p>`
-    : "");
-  const canFill = tpl.fields.some((f) => valueFor(f.profile, profile));
+
+  const missing = (tpl.fields || []).filter((f) => f.required && !valueFor(f.profile, profile));
+  if (missing.length) {
+    const p = document.createElement("p");
+    p.className = "af-missing muted small";
+    p.textContent = `${missing.length} required value${missing.length > 1 ? "s" : ""} missing from your profile.`;
+    grid.appendChild(p);
+  }
+  const canFill = (tpl.fields || []).some((f) => valueFor(f.profile, profile));
   $("af-copy-btn").disabled = !canFill;
   $("af-print-btn").disabled = !canFill;
   $("af-download-btn").disabled = !canFill;
@@ -333,8 +385,8 @@ function renderFillGrid() {
 function fillValues() {
   const tpl = currentTemplate();
   if (!tpl || !profile) return [];
-  return tpl.fields
-    .map((f) => ({ label: f.label, value: valueFor(f.profile, profile), required: !!f.required }))
+  return (tpl.fields || [])
+    .map((f) => ({ label: String(f.label || ""), value: valueFor(f.profile, profile), required: !!f.required }))
     .filter((x) => x.value);
 }
 
@@ -345,7 +397,7 @@ async function copyValues() {
   const text = `${tpl.name}\n` + rows.map((r) => `${r.label}: ${r.value}`).join("\n");
   try {
     await navigator.clipboard.writeText(text);
-    toast("Filled values copied. Paste them into the real form.");
+    toast("Filled values copied locally.");
   } catch {
     toast("Copy failed. Use the printable sheet instead.");
   }
@@ -359,14 +411,13 @@ function printSheet() {
   const host = original || document.createElement("div");
   host.id = "af-print-host";
   const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const rowsHtml = rows.map((r) => `<tr><th>${escHtml(r.label)}</th><td>${escHtml(r.value)}</td></tr>`).join("");
   host.innerHTML = `
     <div class="af-sheet">
-      <h1>${tpl.name}</h1>
-      <p class="af-sheet-sub">Filled from your encrypted Samajh profile · ${date}</p>
-      <table>
-        ${rows.map((r) => `<tr><th>${r.label}</th><td>${r.value}</td></tr>`).join("")}
-      </table>
-      <p class="af-sheet-note">Where to submit: ${tpl.office || "see the form guide tab"}</p>
+      <h1>${escHtml(tpl.name)}</h1>
+      <p class="af-sheet-sub">Filled locally from your encrypted Samajh profile · ${escHtml(date)}</p>
+      <table>${rowsHtml}</table>
+      <p class="af-sheet-note">Where to submit: ${escHtml(tpl.office || "verify on official portal")}</p>
     </div>`;
   if (!original) document.body.appendChild(host);
   document.body.classList.add("af-printing");
@@ -381,51 +432,68 @@ function downloadValues() {
   const tpl = currentTemplate();
   const rows = fillValues();
   if (!tpl || !rows.length) return;
-  const data = { form: tpl.name, filled_on: new Date().toISOString(), values: Object.fromEntries(rows.map((r) => [r.label, r.value])) };
+  if (!window.confirm("This downloads an UNENCRYPTED plaintext JSON file containing your personal values. Continue?")) {
+    return;
+  }
+  const data = {
+    form: tpl.name,
+    warning: "Plaintext personal data export — store securely and delete after use.",
+    filled_on: new Date().toISOString(),
+    values: Object.fromEntries(rows.map((r) => [r.label, r.value])),
+  };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "samajh-filled-" + tpl.id + ".json";
+  a.download = "samajh-filled-" + String(tpl.id || "form").replace(/[^a-z0-9_-]/gi, "") + ".json";
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
-  toast("Values downloaded to this device only.");
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Plaintext copy downloaded to this device.");
 }
 
-/* ---------- expose the signed-in flag from app.js ---------- */
 window.addEventListener("samajh:user", (e) => {
-  window.SAMAJH_USER = e.detail || null;
+  window.SAMAJH_USER = e.detail && e.detail.id ? e.detail : null;
+  if (!window.SAMAJH_USER) setUnlocked(false);
 });
 
-/* ---------- boot ---------- */
 function init() {
+  if (!$("af-unlock-btn")) return;
   $("af-unlock-btn").addEventListener("click", unlock);
+  if ($("af-relock-btn")) {
+    $("af-relock-btn").addEventListener("click", () => {
+      setUnlocked(false);
+      toast("Profile locked.");
+    });
+  }
   $("af-passphrase").addEventListener("keydown", (e) => {
     if (e.key === "Enter") unlock();
   });
   $("af-save-btn").addEventListener("click", saveProfile);
   $("af-clear-btn").addEventListener("click", () => {
     if (!profile) return;
-    PROFILE_FIELDS.forEach((f) => { const el = $("af-f-" + f.id); if (el) el.value = ""; });
-    toast("Fields cleared. Save to keep the empty profile.");
+    PROFILE_FIELDS.forEach((f) => {
+      draftValues[f.id] = "";
+      const el = $("af-f-" + f.id);
+      if (el) el.value = "";
+    });
+    toast("Fields cleared. Save to store the updated profile.");
   });
   $("af-template-select").addEventListener("change", renderFillGrid);
   $("af-copy-btn").addEventListener("click", copyValues);
   $("af-print-btn").addEventListener("click", printSheet);
   $("af-download-btn").addEventListener("click", downloadValues);
-  $("tab-autofill").addEventListener("click", () => {
-    if (!templates.length) loadTemplates();
-  });
 
-  // is the user signed in? app.js keeps that state internal; probe /api/auth/me once.
   fetch("/api/auth/me", { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : null))
-    .then((me) => { window.SAMAJH_USER = me && me.user ? me.user : null; })
+    .then((me) => {
+      window.SAMAJH_USER = me && me.id ? me : null;
+    })
     .catch(() => {});
 
-  // a saved local profile shows its locked state on load
   localBundle = localStorage.getItem(LS_LOCAL_BLOB);
-  if (localBundle) {
-    $("af-lock-hint").textContent = "A saved encrypted profile is on this device. Enter your passphrase to unlock it.";
+  if (localBundle && $("af-lock-hint")) {
+    $("af-lock-hint").textContent = "An encrypted profile is stored on this device. Enter your passphrase to unlock it.";
   }
   loadTemplates();
 }

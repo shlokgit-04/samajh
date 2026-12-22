@@ -39,8 +39,9 @@ footer a { color:var(--soft-ink); }
 <h2>The short version</h2>
 <div class="card">
 <ul>
-<li>Documents you save in the vault are encrypted at rest, with a key derived for your account only.</li>
-<li>Autofill profiles are encrypted inside <em>your browser</em> with a key made from your own passphrase. The passphrase never leaves your device; the server stores only ciphertext it cannot open.</li>
+<li><strong>Vault documents &amp; Sarthi chats:</strong> encrypted at rest with Fernet using a per-user HKDF-SHA256-derived key. This is <em>server-side encryption</em> (not end-to-end) so Samajh can render previews, match checklists, and process documents with your consent.</li>
+<li><strong>Autofill profiles:</strong> end-to-end encrypted inside <em>your browser</em> (AES-256-GCM, PBKDF2-SHA256 250,000 rounds). The passphrase never leaves your device; the server stores only opaque ciphertext it cannot open.</li>
+<li><strong>Not an official portal:</strong> Samajh is an independent citizen assistance tool and never submits government applications, takes payments, or bypasses CAPTCHA/OTP.</li>
 <li>Saved scans auto-delete after 30 days, or the moment you delete them.</li>
 <li>Passwords are hashed with bcrypt. Plaintext passwords are never stored or logged.</li>
 <li>No data is sold, and there are no ads or third-party tracking cookies.</li>
@@ -58,7 +59,7 @@ footer a { color:var(--soft-ink); }
 </ul>
 
 <h2>How documents are processed</h2>
-<p>When you ask Samajh to read a document, the file's contents are sent to Google's Gemma model through the Gemini API to produce your explanation. Contents are not sold and are not used for advertising. Vault copies stay encrypted on Samajh's own storage and auto-delete after 30 days, or immediately when you delete them.</p>
+<p>When you consent to AI reading or send a message to Sarthi, Samajh masks detected sensitive identifiers (such as Aadhaar, PAN, mobile numbers, IFSC codes, and account numbers) before forwarding text to the configured AI provider (Gemini/Gemma or admin-configured OpenRouter). Vault copies stay encrypted on Samajh's storage and auto-delete after your configured retention window (30 days by default), or immediately when you delete them.</p>
 
 <h2>Cookies</h2>
 <p>Samajh sets exactly one cookie: your session token. It is httpOnly, SameSite=Strict, and Secure on the live deployment. There are no analytics or advertising cookies.</p>

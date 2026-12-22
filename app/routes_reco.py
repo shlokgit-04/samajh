@@ -7,10 +7,64 @@ answers differently for a farmer and a doctor.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from . import config, db, security, tools
+from . import config, db, security, tools, url_guard
 from .routes_auth import get_current_user
 
 router = APIRouter(prefix="/api", tags=["recommendations"])
+
+# Verified official directories for Jobs / Internships / Admissions (never fabricates deadlines or listings).
+OFFICIAL_OPPORTUNITY_PORTALS = [
+    {
+        "id": "portal-nsp",
+        "kind": "scholarships",
+        "name": "National Scholarship Portal (NSP)",
+        "summary": "Central and state government scholarships for school, college, and postgraduate students.",
+        "official_url": "https://scholarships.gov.in/",
+        "profiles": ["student"],
+        "verification_status": "official_directory",
+        "warning": "Check scheme-specific deadlines on NSP each academic year; Samajh does not mirror live closing dates.",
+    },
+    {
+        "id": "portal-ncs",
+        "kind": "jobs",
+        "name": "National Career Service (NCS)",
+        "summary": "Official Ministry of Labour & Employment portal for public and private job listings and career guidance.",
+        "official_url": "https://www.ncs.gov.in/",
+        "profiles": ["citizen", "student", "worker"],
+        "verification_status": "official_directory",
+        "warning": "Government job applications never require payment to personal UPI accounts.",
+    },
+    {
+        "id": "portal-aicte-intern",
+        "kind": "internships",
+        "name": "AICTE National Internship Portal",
+        "summary": "Verified internship listings across ministries, PSUs, urban local bodies, and partner organisations.",
+        "official_url": "https://internship.aicte-india.org/",
+        "profiles": ["student"],
+        "verification_status": "official_directory",
+        "warning": "Verify stipend and eligibility directly on the listing page.",
+    },
+    {
+        "id": "portal-myscheme",
+        "kind": "schemes",
+        "name": "myScheme — Government of India",
+        "summary": "Official national platform to search Central and State government schemes by eligibility.",
+        "official_url": "https://www.myscheme.gov.in/",
+        "profiles": ["citizen", "farmer", "student", "senior_citizen", "worker", "entrepreneur", "doctor", "govt_employee"],
+        "verification_status": "official_directory",
+        "warning": "Always confirm latest eligibility rules and documents on the ministry portal linked from myScheme.",
+    },
+    {
+        "id": "portal-swayam",
+        "kind": "admissions",
+        "name": "SWAYAM / NTA Official Portals",
+        "summary": "Official online courses, certifications, and national entrance exam portals.",
+        "official_url": "https://swayam.gov.in/",
+        "profiles": ["student"],
+        "verification_status": "official_directory",
+        "warning": "Verify exam dates solely on the official NTA/SWAYAM notice.",
+    },
+]
 
 SERVICE_LABELS = {
     "aadhaar": "Aadhaar seva kendra",
@@ -42,8 +96,9 @@ def _public_scheme(scheme):
         "steps": scheme.get("steps", []),
         "documents": scheme.get("documents", []),
         "warnings": scheme.get("warnings", []),
-        "official_url": scheme.get("official_url", ""),
+        "official_url": url_guard.sanitize_display_url(scheme.get("official_url", "")),
         "needs_verification": scheme.get("needs_verification", True),
+        "last_verified": scheme.get("last_verified") or None,
     }
 
 
@@ -125,9 +180,7 @@ async def centres(
     if not security.rate_limiter.allow("chat", security.client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests just now. Please wait a minute.")
     all_centres = db.get_centres()
-    found = tools.find_centres(all_centres, service=service, area=area)
-    if limit < len(found):
-        found = found[:limit]
+    found = tools.find_centres(all_centres, service=service, area=area, limit=limit)
     return {
         "centres": found,
         "count": len(found),
@@ -138,3 +191,114 @@ async def centres(
 @router.get("/centres/services")
 async def centre_services():
     return {"services": [{"id": k, "name": v} for k, v in SERVICE_LABELS.items()]}
+
+
+@router.get("/explore")
+async def explore(
+    q: str = Query(default="", max_length=100),
+    kind: str = Query(default="all", max_length=30),
+    role: str = Query(default="", max_length=30),
+):
+    """Unified searchable catalog of forms, schemes, official portals, and unverified labels."""
+    needle = q.strip().lower()
+    role_filter = role.strip() if role.strip() in config.SUPPORTED_ROLES else ""
+
+    def matches(hay: str) -> bool:
+        return not needle or needle in hay.lower()
+
+    results = []
+    if kind in ("all", "forms", "services"):
+        for f in db.get_forms():
+            hay = " ".join([
+                f.get("name", ""), f.get("id", ""), f.get("mode_reason", ""),
+                " ".join(f.get("compulsory_documents", [])),
+            ])
+            if not matches(hay):
+                continue
+            where = f.get("where_to_go") or {}
+            results.append({
+                "id": f["id"],
+                "item_type": "form",
+                "category": "services",
+                "name": f.get("name", ""),
+                "summary": f.get("mode_reason", ""),
+                "mode": f.get("mode", "partly_home"),
+                "eligibility": ["Indian citizens meeting portal criteria (verify on official site)"],
+                "required_documents": f.get("compulsory_documents") or f.get("documents") or [],
+                "optional_documents": f.get("optional_documents") or [],
+                "warnings": f.get("warnings") or [],
+                "where_to_go": where.get("office", "") if isinstance(where, dict) else str(where),
+                "processing_time": f.get("processing_time", ""),
+                "official_url": url_guard.sanitize_display_url(f.get("official_url", "")),
+                "needs_verification": bool(f.get("needs_verification", True)),
+                "last_verified": f.get("last_verified") or None,
+                "deadline": None,
+                "profiles": ["citizen"],
+                "pdf_url": f"/api/pdf/form/{f['id']}",
+            })
+
+    if kind in ("all", "schemes", "scholarships", "business"):
+        for s in db.get_schemes():
+            if role_filter and role_filter not in s.get("profiles", []):
+                continue
+            is_scholarship = "scholarship" in s.get("id", "").lower() or "scholarship" in s.get("name", "").lower()
+            is_biz = "entrepreneur" in s.get("profiles", []) and s.get("id") in ("udyam-registration", "pmegp", "pm-svanidhi")
+            cat = "scholarships" if is_scholarship else ("business" if is_biz else "schemes")
+            if kind in ("scholarships", "business") and cat != kind:
+                continue
+            hay = " ".join([
+                s.get("name", ""), s.get("id", ""), s.get("summary", ""),
+                " ".join(s.get("benefits", [])), " ".join(s.get("eligibility", [])),
+                " ".join(s.get("profiles", [])),
+            ])
+            if not matches(hay):
+                continue
+            where = s.get("where_to_go") or {}
+            results.append({
+                "id": s["id"],
+                "item_type": "scheme",
+                "category": cat,
+                "name": s.get("name", ""),
+                "summary": s.get("summary", ""),
+                "eligibility": s.get("eligibility") or [],
+                "required_documents": s.get("documents") or [],
+                "optional_documents": [],
+                "benefits": s.get("benefits") or [],
+                "warnings": s.get("warnings") or [],
+                "where_to_go": where.get("office", "") if isinstance(where, dict) else str(where),
+                "official_url": url_guard.sanitize_display_url(s.get("official_url", "")),
+                "needs_verification": bool(s.get("needs_verification", True)),
+                "last_verified": s.get("last_verified") or None,
+                "deadline": None,
+                "profiles": s.get("profiles") or [],
+                "pdf_url": f"/api/pdf/scheme/{s['id']}",
+            })
+
+    if kind in ("all", "scholarships", "jobs", "internships", "admissions", "schemes"):
+        for p in OFFICIAL_OPPORTUNITY_PORTALS:
+            if kind != "all" and p["kind"] != kind:
+                continue
+            if role_filter and role_filter not in p["profiles"]:
+                continue
+            hay = f"{p['name']} {p['summary']} {p['kind']}"
+            if not matches(hay):
+                continue
+            results.append({
+                "id": p["id"],
+                "item_type": "portal",
+                "category": p["kind"],
+                "name": p["name"],
+                "summary": p["summary"],
+                "eligibility": ["Refer to official portal listing"],
+                "required_documents": [],
+                "optional_documents": [],
+                "warnings": [p["warning"]],
+                "official_url": url_guard.sanitize_display_url(p["official_url"]),
+                "needs_verification": False,
+                "last_verified": None,
+                "deadline": None,
+                "profiles": p["profiles"],
+                "pdf_url": None,
+            })
+
+    return {"items": results, "count": len(results), "note": "All fees, deadlines, and eligibility rules marked 'Verify on official portal' must be confirmed on the linked government site."}

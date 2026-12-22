@@ -1,0 +1,32 @@
+{
+  "name": "Samajh — Citizen Paperwork & AI Assistant",
+  "short_name": "Samajh",
+  "description": "Understand government rules and documents, discover schemes, organize your encrypted Vault, and navigate official portals with Sarthi.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F3EEE3",
+  "theme_color": "#B8371F",
+  "lang": "en-IN",
+  "categories": ["utilities", "government", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/samajh-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/samajh-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/samajh-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

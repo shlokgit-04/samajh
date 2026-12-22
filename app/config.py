@@ -13,6 +13,19 @@ DB_PATH = os.getenv("SAMAJH_DB_PATH", "").strip() or os.path.join(DATA_DIR, "sam
 GEMINI_API_KEYS = [
     k.strip() for k in os.getenv("GEMINI_API_KEYS", "").split(",") if k.strip()
 ]
+OPENROUTER_API_KEYS = [
+    k.strip() for k in os.getenv("OPENROUTER_API_KEYS", "").split(",") if k.strip()
+]
+
+# Environment mode: set ENV=production on live deployments.
+ENV = os.getenv("ENV", "development").strip().lower()
+IS_PRODUCTION = ENV == "production"
+TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "0").strip() == "1"
+ALLOWED_ORIGINS = [
+    o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
+ADMIN_BOOTSTRAP_TOKEN = os.getenv("ADMIN_BOOTSTRAP_TOKEN", "").strip()
+BROWSER_ENABLED = os.getenv("BROWSER_ENABLED", "1").strip() == "1"
 
 # Gemma 4 via the Gemini API. Both are configurable so a rate-limited or
 # unavailable primary can be swapped without touching code.
@@ -57,7 +70,8 @@ ROLE_NAMES = {
     "worker": "Worker (unorganised sector)",
 }
 
-MAX_UPLOAD_BYTES = 8 * 1024 * 1024  # 8 MB
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB (PDFs and document scans)
+MAX_CHAT_ATTACHMENT_BYTES = 8 * 1024 * 1024  # 8 MB
 MAX_IMAGE_SIDE = 1600
 
 # Scan vault.
@@ -69,6 +83,9 @@ RATE_LIMITS = {
     "auth": (30, 300),
     "analyze": (20, 300),
     "chat": (40, 300),
+    "sarthi": (40, 300),
+    "browser": (80, 60),
+    "admin": (60, 300),
     "pdf": (30, 300),
     "vault": (60, 300),
 }

@@ -57,7 +57,7 @@ def extract_json(raw):
     """
     if not raw:
         return None
-    text = re.sub(r"", "", raw, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"<(?:think|thought|reasoning)>.*?</(?:think|thought|reasoning)>", "", raw, flags=re.DOTALL | re.IGNORECASE)
     text = re.sub(r"```(?:json)?", "", text)
     start = text.find("{")
     if start == -1:
@@ -147,7 +147,7 @@ class KeyPool:
             ignore = pass_no > 0
             for idx in self._order(ignore_cooldown=ignore):
                 key = self._keys[idx]
-                trace = {"model": model, "key_slot": idx, "key_last4": key[-4:]}
+                trace = {"model": model, "key_slot": idx}
                 try:
                     result = request_fn(model, key)
                     self.advance()

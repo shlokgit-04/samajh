@@ -143,7 +143,7 @@ async def list_applications(user=Depends(get_current_user)):
     for app in apps:
         app["status_label"] = STATUS_LABELS.get(app["status"], app["status"])
         app["days_left"] = _days_to(app.get("target_date"))
-        app["events"] = store.list_events(app["id"])
+        app["events"] = store.list_events(app["id"], user_id=user["id"])
     return {"applications": apps, "statuses": STATUS_LABELS}
 
 
@@ -177,7 +177,7 @@ async def get_application(app_id: int, user=Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Application not found.")
     app["status_label"] = STATUS_LABELS.get(app["status"], app["status"])
     app["days_left"] = _days_to(app.get("target_date"))
-    app["events"] = store.list_events(app_id)
+    app["events"] = store.list_events(app_id, user_id=user["id"])
     form = db.find_form(app.get("form_id") or "")
     if form:
         app["form"] = {
@@ -222,7 +222,7 @@ async def add_event(app_id: int, req: EventCreate, request: Request, user=Depend
         raise HTTPException(status_code=400, detail=f"Unknown status. Use one of: {', '.join(store.STATUSES)}")
     if not store.add_app_event(user["id"], app_id, req.status, req.note):
         raise HTTPException(status_code=404, detail="Application not found.")
-    return {"ok": True, "events": store.list_events(app_id)}
+    return {"ok": True, "events": store.list_events(app_id, user_id=user["id"])}
 
 
 @router.delete("/applications/{app_id}")

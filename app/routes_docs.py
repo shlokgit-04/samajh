@@ -8,7 +8,7 @@ import time
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from PIL import Image, UnidentifiedImageError
 
-from . import config, db, prompts, security, tools
+from . import config, db, doc_intel, prompts, redact, security, store, tools, url_guard
 from .gemini_client import extract_json
 from .routes_auth import optional_user
 from .schemas import AnalysisResult, ChatRequest, FormSheet, TextReply
@@ -20,14 +20,21 @@ def get_client(request: Request):
     return request.app.state.client
 
 
+def _public_trace(trace):
+    if not isinstance(trace, dict):
+        return {}
+    return {
+        k: v for k, v in trace.items()
+        if k not in ("key_slot", "key_last4", "key_ref", "api_key")
+    }
+
+
 def _prepare_image(raw: bytes):
-    """Downscale to MAX_IMAGE_SIDE on the longest side; return JPEG bytes."""
-    img = Image.open(io.BytesIO(raw))
-    img = img.convert("RGB")
-    img.thumbnail((config.MAX_IMAGE_SIDE, config.MAX_IMAGE_SIDE))
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=90)
-    return buf.getvalue()
+    """Validate magic bytes & downscale safely (anti-decompression-bomb); return JPEG bytes."""
+    prepared, mime = doc_intel.validate_and_prepare_upload(raw, "upload.jpg", config.MAX_IMAGE_SIDE)
+    if mime != "image/jpeg":
+        raise ValueError("not_an_image")
+    return prepared
 
 
 def _days_left(deadlines):
@@ -79,7 +86,7 @@ def run_analysis(request: Request, jpeg: bytes, lang: str):
 
     payload = result.model_dump()
     payload["deadlines"] = _days_left(payload["deadlines"])
-    payload["trace"] = trace
+    payload["trace"] = _public_trace(trace)
     return payload
 
 
@@ -92,21 +99,24 @@ async def analyze(
     label: str = Form(""),
     user=Depends(optional_user),
 ):
+    if not security.check_origin(request):
+        raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     ip = security.client_ip(request)
     if not security.rate_limiter.allow("analyze", ip):
         raise HTTPException(status_code=429, detail="Too many requests just now. Please wait a minute and try again.")
     if lang not in config.SUPPORTED_LANGS:
         raise HTTPException(status_code=400, detail=f"lang must be one of {', '.join(config.SUPPORTED_LANGS)}")
 
-    raw = await image.read()
+    try:
+        raw = await security.stream_read_limited(image, config.MAX_UPLOAD_BYTES)
+    except ValueError:
+        raise HTTPException(status_code=413, detail="That file is over 10 MB. Use a smaller photo or scan.")
     if not raw:
         raise HTTPException(status_code=400, detail="No image received. Choose or photograph a document.")
-    if len(raw) > config.MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="That file is over 8 MB. Use a smaller photo or scan.")
 
     try:
         jpeg = _prepare_image(raw)
-    except (UnidentifiedImageError, OSError, ValueError):
+    except (UnidentifiedImageError, doc_intel.UploadValidationError, OSError, ValueError):
         raise HTTPException(
             status_code=400,
             detail="That file could not be read as an image. Upload a JPG, PNG or WebP photo of the document.",
@@ -114,8 +124,12 @@ async def analyze(
 
     payload = await asyncio.to_thread(run_analysis, request, jpeg, lang)
     trace = payload.get("trace", {})
+    store.record_usage(
+        kind="analyze", provider=trace.get("provider", "gemini"),
+        model=trace.get("model", ""), lang=lang, latency_ms=trace.get("latency_ms"), ok=True,
+    )
     db.log_usage(kind="analyze", doc_type=payload.get("document_type"), lang=lang,
-                 model=trace.get("model"), key_slot=trace.get("key_slot"),
+                 model=trace.get("model"), key_slot=None,
                  latency_ms=trace.get("latency_ms"), ok=True)
 
     payload["saved_scan_id"] = None
@@ -154,6 +168,8 @@ async def analyze(
 
 @router.post("/chat")
 async def chat(req: ChatRequest, request: Request, user=Depends(optional_user)):
+    if not security.check_origin(request):
+        raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     ip = security.client_ip(request)
     if not security.rate_limiter.allow("chat", ip):
         raise HTTPException(status_code=429, detail="Too many requests just now. Please wait a minute and try again.")
@@ -168,9 +184,8 @@ async def chat(req: ChatRequest, request: Request, user=Depends(optional_user)):
     area_hint = ""
     if user and user.get("area"):
         area_hint = f"\nThe user's area is: {user['area']}. Use it when suggesting where to go."
-    elif user:
-        area_hint = ""
-    contents = [prompts.CHAT_SYSTEM, "USER: " + req.message + lang_hint + area_hint]
+    masked_msg, pii_found = redact.mask_text(req.message)
+    contents = [prompts.CHAT_SYSTEM, "USER: " + masked_msg + lang_hint + area_hint]
     trace_tool_calls = []
     last_trace = None
     total_latency = 0
@@ -188,25 +203,31 @@ async def chat(req: ChatRequest, request: Request, user=Depends(optional_user)):
             payload = {
                 "type": "text",
                 "text": "The AI service is briefly overloaded. Please try again in a minute.",
-                "trace": {**(last_trace or {}), "latency_ms": total_latency, "tool_calls": trace_tool_calls},
+                "trace": {**_public_trace(last_trace or {}), "latency_ms": total_latency, "tool_calls": trace_tool_calls},
             }
+            store.record_usage(kind="chat", provider=(last_trace or {}).get("provider", "gemini"),
+                               model=(last_trace or {}).get("model", ""), lang=req.lang or "",
+                               latency_ms=total_latency, ok=False)
             db.log_usage(kind="chat", lang=req.lang, model=(last_trace or {}).get("model"),
-                         key_slot=(last_trace or {}).get("key_slot"),
-                         latency_ms=total_latency, ok=False)
+                         key_slot=None, latency_ms=total_latency, ok=False)
             return payload
         last_trace = trace
         total_latency += trace.get("latency_ms", 0)
         data = extract_json(text)
 
         if data is None:
-            # The model answered in prose; surface it as a text reply rather than failing.
             if text.strip():
                 payload = {"type": "text", "text": text.strip()}
             else:
                 payload = {"type": "text", "text": "I could not process that. Please ask again."}
-            payload["trace"] = {**last_trace, "latency_ms": total_latency, "tool_calls": trace_tool_calls}
+            payload["trace"] = {**_public_trace(last_trace), "latency_ms": total_latency, "tool_calls": trace_tool_calls}
+            if pii_found:
+                payload["pii_masked"] = sorted(pii_found.keys())
+            store.record_usage(kind="chat", provider=last_trace.get("provider", "gemini"),
+                               model=last_trace.get("model", ""), lang=req.lang or "",
+                               latency_ms=total_latency, ok=True)
             db.log_usage(kind="chat", lang=req.lang, model=last_trace.get("model"),
-                         key_slot=last_trace.get("key_slot"), latency_ms=total_latency, ok=True)
+                         key_slot=None, latency_ms=total_latency, ok=True)
             return payload
 
         if data.get("action") == "tool_call":
@@ -221,11 +242,12 @@ async def chat(req: ChatRequest, request: Request, user=Depends(optional_user)):
             ]
             continue
 
-        # Final answer
+        # Final answer — sanitize official_url so javascript:/data: links can never leak to UI.
         if data.get("type") == "form_sheet":
             try:
                 sheet = FormSheet(**data)
                 payload = sheet.model_dump()
+                payload["official_url"] = url_guard.sanitize_display_url(payload.get("official_url", ""))
             except Exception:  # noqa: BLE001
                 payload = {"type": "text", "text": json.dumps(data, ensure_ascii=False)}
         elif data.get("type") == "text":
@@ -233,14 +255,19 @@ async def chat(req: ChatRequest, request: Request, user=Depends(optional_user)):
         else:
             payload = {"type": "text", "text": json.dumps(data, ensure_ascii=False)}
 
-        payload["trace"] = {**last_trace, "latency_ms": total_latency, "tool_calls": trace_tool_calls}
+        payload["trace"] = {**_public_trace(last_trace), "latency_ms": total_latency, "tool_calls": trace_tool_calls}
+        if pii_found:
+            payload["pii_masked"] = sorted(pii_found.keys())
+        store.record_usage(kind="chat", provider=last_trace.get("provider", "gemini"),
+                           model=last_trace.get("model", ""), lang=req.lang or "",
+                           latency_ms=total_latency, ok=True)
         db.log_usage(kind="chat", lang=req.lang, model=last_trace.get("model"),
-                     key_slot=last_trace.get("key_slot"), latency_ms=total_latency, ok=True)
+                     key_slot=None, latency_ms=total_latency, ok=True)
         return payload
 
     payload = {
         "type": "text",
         "text": "I could not finish that answer. Please rephrase the question and try again.",
-        "trace": {**(last_trace or {}), "latency_ms": total_latency, "tool_calls": trace_tool_calls},
+        "trace": {**_public_trace(last_trace or {}), "latency_ms": total_latency, "tool_calls": trace_tool_calls},
     }
     return payload

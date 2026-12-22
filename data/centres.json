@@ -33,7 +33,7 @@
     "state": "Delhi",
     "hours": "Mon-Sat 10:00-18:00",
     "phone": "",
-    "services": ["csc", "pan-new", "eschram-card", "pm-kisan", "ayushman-card"]
+    "services": ["csc", "pan-new", "eshram-card", "pm-kisan", "ayushman-card"]
   },
   {
     "id": "del-t1",

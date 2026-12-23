@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Samajh Zero-Knowledge Vault Bridge",
+  "version": "1.0.0",
+  "description": "Decrypts and autofills strictly approved Vault fields locally inside your browser. Never sends plaintext to Samajh servers or auto-submits forms.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Samajh ZK Autofill Bridge",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Samajh ZK Bridge</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <strong>Samajh</strong> <span class="tag">Zero-Knowledge Bridge</span>
+  </header>
+  <p class="note">Decrypts approved fields locally inside this popup only. Never sends plaintext to servers, never fills passwords/OTP/CAPTCHA/cards, and never auto-submits.</p>
+
+  <section id="step-input">
+    <label for="env-input">Encrypted Transfer Envelope (from Samajh Vault)</label>
+    <textarea id="env-input" rows="4" placeholder='{"envelope_version":"samajh-zk-transfer-v1",...}'></textarea>
+
+    <label for="pw-input">Vault passphrase (stays in RAM only)</label>
+    <input id="pw-input" type="password" autocomplete="off" placeholder="Enter Vault passphrase" />
+
+    <div class="row">
+      <button id="verify-btn" type="button" class="primary">Decrypt &amp; Match Active Tab</button>
+    </div>
+  </section>
+
+  <section id="step-review" hidden>
+    <div id="review-meta" class="meta"></div>
+    <h3>Matched fields (approved)</h3>
+    <div id="matched-list" class="list"></div>
+    <div id="unmatched-box" class="small muted"></div>
+    <div id="blocked-box" class="warn small"></div>
+    <div class="row">
+      <button id="fill-btn" type="button" class="primary">Approve &amp; Fill</button>
+      <button id="cancel-btn" type="button" class="ghost">Cancel &amp; Wipe</button>
+    </div>
+  </section>
+
+  <div id="status" class="status" hidden></div>
+  <div class="row">
+    <button id="clear-page-btn" type="button" class="link" hidden>Stop &amp; Clear filled values</button>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

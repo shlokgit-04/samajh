@@ -1,0 +1,38 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body {
+  width: 360px;
+  background: #F3EEE3;
+  color: #1C1A17;
+  font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+  padding: 14px;
+}
+header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #CFC6B3; padding-bottom: 8px; margin-bottom: 8px; }
+header strong { font-family: Georgia, serif; font-size: 20px; font-weight: 400; }
+.tag { font-family: ui-monospace, monospace; font-size: 10.5px; color: #2F5D4A; }
+.note { font-size: 11.5px; color: #575248; margin-bottom: 10px; }
+label { display: block; font-size: 12px; color: #575248; margin: 8px 0 3px; }
+textarea, input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid #CFC6B3;
+  border-radius: 6px;
+  background: #FAF7F0;
+  color: #1C1A17;
+  font: 12px ui-monospace, monospace;
+}
+.row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+button { cursor: pointer; border-radius: 6px; font-size: 12.5px; padding: 7px 12px; border: 1px solid #CFC6B3; }
+button.primary { background: #B8371F; color: #fff; border-color: #B8371F; font-weight: 500; flex: 1; }
+button.ghost { background: #FAF7F0; color: #1C1A17; }
+button.link { background: none; border: none; color: #B8371F; padding: 2px 0; text-decoration: underline; }
+h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #2F5D4A; margin: 8px 0 4px; }
+.meta { font: 11.5px ui-monospace, monospace; background: rgba(47,93,74,.1); border: 1px solid rgba(47,93,74,.35); padding: 6px 8px; border-radius: 6px; }
+.list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+.item { background: #FAF7F0; border: 1px solid #CFC6B3; border-radius: 5px; padding: 5px 8px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.item code { color: #2F5D4A; }
+.small { font-size: 11.5px; margin-top: 6px; }
+.muted { color: #575248; }
+.warn { color: #8F2815; }
+.status { margin-top: 10px; padding: 7px 9px; border-radius: 6px; font-size: 12px; background: #FAF7F0; border-left: 3px solid #2F5D4A; }
+.status.err { border-left-color: #B8371F; color: #8F2815; }

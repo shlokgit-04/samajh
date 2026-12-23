@@ -149,6 +149,7 @@ def init_db():
         conn.executescript(SCHEMA)
         init_profiles_table(conn)
         init_extended_tables(conn)
+        init_zk_vault_tables(conn)
         # Idempotent migrations for existing SQLite databases.
         _ensure_column(conn, "users", "is_admin", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "users", "token_version", "INTEGER NOT NULL DEFAULT 0")
@@ -162,6 +163,7 @@ def init_db():
         _ensure_column(conn, "scans", "extracted_text_enc", "BLOB")
         _ensure_column(conn, "scans", "metadata_enc", "BLOB")
         _ensure_column(conn, "scans", "updated_at", "TEXT")
+    seed_document_catalogue()
 
 
 def init_extended_tables(conn):
@@ -979,3 +981,398 @@ def get_usage_summary():
         "by_kind": by_kind,
         "by_model": by_model,
     }
+
+
+# ---------------------------------------------------------------- Zero-Knowledge Vault & Gateway
+
+def init_zk_vault_tables(conn):
+    """Non-destructive additive tables for the Zero-Knowledge Vault + Access Gateway.
+
+    NO plaintext user files, NO plaintext extracted fields, and NO decryption keys
+    are ever stored in any zk_* table. APP_SECRET_KEY is never used here.
+    """
+    conn.executescript("""
+CREATE TABLE IF NOT EXISTS document_types (
+    document_type_id TEXT PRIMARY KEY,
+    canonical_name TEXT NOT NULL,
+    category_id TEXT NOT NULL,
+    category_label TEXT NOT NULL DEFAULT '',
+    document_code TEXT NOT NULL DEFAULT '',
+    aliases_json TEXT NOT NULL DEFAULT '[]',
+    language TEXT NOT NULL DEFAULT 'en,hi,mr',
+    description TEXT NOT NULL DEFAULT '',
+    extraction_schema_version INTEGER NOT NULL DEFAULT 1,
+    fields_json TEXT NOT NULL DEFAULT '[]',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS zk_user_keyrings (
+    user_id INTEGER PRIMARY KEY,
+    key_version INTEGER NOT NULL DEFAULT 1,
+    kdf_alg TEXT NOT NULL DEFAULT 'PBKDF2-SHA256',
+    kdf_iterations INTEGER NOT NULL DEFAULT 600000,
+    pw_salt TEXT NOT NULL,
+    pw_wrapped_vmk TEXT NOT NULL,
+    pw_iv TEXT NOT NULL,
+    recovery_wrapped_vmk TEXT NOT NULL,
+    recovery_iv TEXT NOT NULL,
+    verification_blob TEXT NOT NULL,
+    verification_iv TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS zk_documents (
+    doc_uuid TEXT PRIMARY KEY,
+    owner_id INTEGER NOT NULL,
+    document_type_id TEXT NOT NULL,
+    is_custom INTEGER NOT NULL DEFAULT 0,
+    encrypted_file_blob BLOB NOT NULL,
+    file_iv TEXT NOT NULL,
+    encrypted_structured_fields BLOB NOT NULL,
+    fields_iv TEXT NOT NULL,
+    encrypted_meta_blob BLOB NOT NULL,
+    meta_iv TEXT NOT NULL,
+    encrypted_key_envelope BLOB NOT NULL,
+    key_iv TEXT NOT NULL,
+    encryption_version TEXT NOT NULL DEFAULT 'zk-aes256gcm-v2',
+    key_version INTEGER NOT NULL DEFAULT 1,
+    schema_version INTEGER NOT NULL DEFAULT 1,
+    mime_class TEXT NOT NULL DEFAULT 'unknown',
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    processing_status TEXT NOT NULL DEFAULT 'stored',
+    expires_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS zk_access_grants (
+    grant_jti TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    doc_uuid TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    scopes_json TEXT NOT NULL,
+    requested_fields_json TEXT NOT NULL,
+    destination_origin TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at TEXT,
+    revoked INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (doc_uuid) REFERENCES zk_documents(doc_uuid) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS zk_access_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    doc_uuid TEXT,
+    purpose TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT '',
+    destination_origin TEXT NOT NULL DEFAULT '',
+    field_names_json TEXT NOT NULL DEFAULT '[]',
+    outcome TEXT NOT NULL,
+    ip TEXT NOT NULL DEFAULT '',
+    at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_zk_docs_owner ON zk_documents(owner_id);
+CREATE INDEX IF NOT EXISTS idx_zk_docs_type ON zk_documents(owner_id, document_type_id);
+CREATE INDEX IF NOT EXISTS idx_zk_grants_user ON zk_access_grants(user_id);
+CREATE INDEX IF NOT EXISTS idx_zk_audit_user ON zk_access_audit(user_id);
+""")
+
+
+def seed_document_catalogue():
+    """Idempotently seed data/document_catalogue.json into document_types."""
+    cat_path = os.path.join(config.DATA_DIR, "document_catalogue.json")
+    if not os.path.exists(cat_path):
+        return 0
+    with open(cat_path, "r", encoding="utf-8") as fh:
+        payload = json.load(fh)
+    cat_labels = {c["id"]: c.get("label", c["id"]) for c in payload.get("categories", [])}
+    ts = now_iso()
+    count = 0
+    with _tx() as conn:
+        for dt in payload.get("document_types", []):
+            did = dt["document_type_id"]
+            cid = dt["category_id"]
+            conn.execute(
+                "INSERT INTO document_types (document_type_id, canonical_name, category_id, category_label,"
+                " document_code, aliases_json, language, description, extraction_schema_version, fields_json,"
+                " enabled, created_at, updated_at)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,1,?,?)"
+                " ON CONFLICT(document_type_id) DO UPDATE SET"
+                " canonical_name=excluded.canonical_name, category_id=excluded.category_id,"
+                " category_label=excluded.category_label, document_code=excluded.document_code,"
+                " aliases_json=excluded.aliases_json, language=excluded.language,"
+                " description=excluded.description, extraction_schema_version=excluded.extraction_schema_version,"
+                " fields_json=excluded.fields_json, updated_at=excluded.updated_at",
+                (
+                    did,
+                    dt["canonical_name"],
+                    cid,
+                    cat_labels.get(cid, cid),
+                    dt.get("document_code", ""),
+                    json.dumps(dt.get("aliases", []), ensure_ascii=False),
+                    dt.get("language", "en,hi,mr"),
+                    dt.get("description", ""),
+                    int(dt.get("extraction_schema_version", 1)),
+                    json.dumps(dt.get("fields", []), ensure_ascii=False),
+                    ts,
+                    ts,
+                ),
+            )
+            count += 1
+    return count
+
+
+def list_document_types(enabled_only=True):
+    with _lock:
+        sql = "SELECT * FROM document_types"
+        if enabled_only:
+            sql += " WHERE enabled = 1"
+        sql += " ORDER BY category_id ASC, canonical_name ASC"
+        rows = _connect().execute(sql).fetchall()
+    out = []
+    for r in rows:
+        d = _row_to_dict(r)
+        d["aliases"] = json.loads(d.pop("aliases_json") or "[]")
+        d["fields"] = json.loads(d.pop("fields_json") or "[]")
+        out.append(d)
+    return out
+
+
+def get_document_type(document_type_id):
+    with _lock:
+        row = _connect().execute(
+            "SELECT * FROM document_types WHERE document_type_id = ? AND enabled = 1",
+            (document_type_id,),
+        ).fetchone()
+    if not row:
+        return None
+    d = _row_to_dict(row)
+    d["aliases"] = json.loads(d.pop("aliases_json") or "[]")
+    d["fields"] = json.loads(d.pop("fields_json") or "[]")
+    return d
+
+
+def get_zk_keyring(user_id):
+    with _lock:
+        row = _connect().execute("SELECT * FROM zk_user_keyrings WHERE user_id = ?", (user_id,)).fetchone()
+    return _row_to_dict(row)
+
+
+def upsert_zk_keyring(user_id, data: dict):
+    ts = now_iso()
+    with _tx() as conn:
+        conn.execute(
+            "INSERT INTO zk_user_keyrings (user_id, key_version, kdf_alg, kdf_iterations, pw_salt,"
+            " pw_wrapped_vmk, pw_iv, recovery_wrapped_vmk, recovery_iv, verification_blob, verification_iv,"
+            " created_at, updated_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            " ON CONFLICT(user_id) DO UPDATE SET"
+            " key_version=excluded.key_version, kdf_alg=excluded.kdf_alg,"
+            " kdf_iterations=excluded.kdf_iterations, pw_salt=excluded.pw_salt,"
+            " pw_wrapped_vmk=excluded.pw_wrapped_vmk, pw_iv=excluded.pw_iv,"
+            " recovery_wrapped_vmk=excluded.recovery_wrapped_vmk, recovery_iv=excluded.recovery_iv,"
+            " verification_blob=excluded.verification_blob, verification_iv=excluded.verification_iv,"
+            " updated_at=excluded.updated_at",
+            (
+                user_id,
+                int(data["key_version"]),
+                data["kdf_alg"],
+                int(data["kdf_iterations"]),
+                data["pw_salt"],
+                data["pw_wrapped_vmk"],
+                data["pw_iv"],
+                data["recovery_wrapped_vmk"],
+                data["recovery_iv"],
+                data["verification_blob"],
+                data["verification_iv"],
+                ts,
+                ts,
+            ),
+        )
+
+
+def create_zk_document(owner_id: int, doc: dict):
+    ts = now_iso()
+    with _tx() as conn:
+        conn.execute(
+            "INSERT INTO zk_documents (doc_uuid, owner_id, document_type_id, is_custom,"
+            " encrypted_file_blob, file_iv, encrypted_structured_fields, fields_iv,"
+            " encrypted_meta_blob, meta_iv, encrypted_key_envelope, key_iv,"
+            " encryption_version, key_version, schema_version, mime_class, size_bytes,"
+            " processing_status, expires_at, created_at, updated_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                doc["doc_uuid"],
+                owner_id,
+                doc["document_type_id"],
+                1 if doc.get("is_custom") else 0,
+                doc["encrypted_file_blob"],
+                doc["file_iv"],
+                doc["encrypted_structured_fields"],
+                doc["fields_iv"],
+                doc["encrypted_meta_blob"],
+                doc["meta_iv"],
+                doc["encrypted_key_envelope"],
+                doc["key_iv"],
+                doc.get("encryption_version", "zk-aes256gcm-v2"),
+                int(doc.get("key_version", 1)),
+                int(doc.get("schema_version", 1)),
+                doc.get("mime_class", "unknown"),
+                int(doc.get("size_bytes", 0)),
+                doc.get("processing_status", "stored"),
+                doc.get("expires_at"),
+                ts,
+                ts,
+            ),
+        )
+
+
+def list_zk_documents(owner_id: int):
+    """Return encrypted metadata + key envelope (NEVER returns encrypted_file_blob)."""
+    with _lock:
+        rows = _connect().execute(
+            "SELECT doc_uuid, owner_id, document_type_id, is_custom,"
+            " encrypted_structured_fields, fields_iv, encrypted_meta_blob, meta_iv,"
+            " encrypted_key_envelope, key_iv, encryption_version, key_version,"
+            " schema_version, mime_class, size_bytes, processing_status, expires_at,"
+            " created_at, updated_at"
+            " FROM zk_documents WHERE owner_id = ? ORDER BY created_at DESC",
+            (owner_id,),
+        ).fetchall()
+    return [_row_to_dict(r) for r in rows]
+
+
+def get_zk_document(owner_id: int, doc_uuid: str, include_file: bool = False):
+    cols = (
+        "doc_uuid, owner_id, document_type_id, is_custom,"
+        " encrypted_structured_fields, fields_iv, encrypted_meta_blob, meta_iv,"
+        " encrypted_key_envelope, key_iv, encryption_version, key_version,"
+        " schema_version, mime_class, size_bytes, processing_status, expires_at,"
+        " created_at, updated_at"
+    )
+    if include_file:
+        cols += ", encrypted_file_blob, file_iv"
+    with _lock:
+        row = _connect().execute(
+            f"SELECT {cols} FROM zk_documents WHERE doc_uuid = ? AND owner_id = ?",
+            (doc_uuid, owner_id),
+        ).fetchone()
+    return _row_to_dict(row)
+
+
+def update_zk_document(owner_id: int, doc_uuid: str, updates: dict):
+    allowed = {
+        "encrypted_structured_fields", "fields_iv", "encrypted_meta_blob", "meta_iv",
+        "encrypted_key_envelope", "key_iv", "key_version", "processing_status", "expires_at",
+    }
+    sets = {k: v for k, v in updates.items() if k in allowed}
+    if not sets:
+        return False
+    sets["updated_at"] = now_iso()
+    cols = ", ".join(f"{k} = ?" for k in sets)
+    with _tx() as conn:
+        cur = conn.execute(
+            f"UPDATE zk_documents SET {cols} WHERE doc_uuid = ? AND owner_id = ?",
+            (*sets.values(), doc_uuid, owner_id),
+        )
+        return cur.rowcount > 0
+
+
+def delete_zk_document(owner_id: int, doc_uuid: str):
+    with _tx() as conn:
+        cur = conn.execute(
+            "DELETE FROM zk_documents WHERE doc_uuid = ? AND owner_id = ?",
+            (doc_uuid, owner_id),
+        )
+        return cur.rowcount > 0
+
+
+def create_zk_grant(grant: dict):
+    with _tx() as conn:
+        conn.execute(
+            "INSERT INTO zk_access_grants (grant_jti, user_id, doc_uuid, purpose, scopes_json,"
+            " requested_fields_json, destination_origin, expires_at, used_at, revoked, created_at)"
+            " VALUES (?,?,?,?,?,?,?,?,NULL,0,?)",
+            (
+                grant["grant_jti"],
+                grant["user_id"],
+                grant["doc_uuid"],
+                grant["purpose"],
+                json.dumps(grant["scopes"]),
+                json.dumps(grant["requested_fields"]),
+                grant["destination_origin"],
+                int(grant["expires_at"]),
+                now_iso(),
+            ),
+        )
+
+
+def get_zk_grant(grant_jti: str):
+    with _lock:
+        row = _connect().execute(
+            "SELECT * FROM zk_access_grants WHERE grant_jti = ?", (grant_jti,)
+        ).fetchone()
+    return _row_to_dict(row)
+
+
+def consume_zk_grant(grant_jti: str, user_id: int) -> bool:
+    """Atomic single-use consumption; returns True ONLY on the first valid redeem."""
+    with _tx() as conn:
+        cur = conn.execute(
+            "UPDATE zk_access_grants SET used_at = ? WHERE grant_jti = ? AND user_id = ? AND used_at IS NULL AND revoked = 0",
+            (now_iso(), grant_jti, user_id),
+        )
+        return cur.rowcount == 1
+
+
+def revoke_zk_grant(grant_jti: str, user_id: int) -> bool:
+    with _tx() as conn:
+        cur = conn.execute(
+            "UPDATE zk_access_grants SET revoked = 1 WHERE grant_jti = ? AND user_id = ?",
+            (grant_jti, user_id),
+        )
+        return cur.rowcount > 0
+
+
+def log_zk_audit(user_id: int, doc_uuid, purpose: str, scope: str, destination_origin: str, field_names: list, outcome: str, ip: str = ""):
+    """Non-sensitive audit record ONLY: never stores field values, filenames, or keys."""
+    with _tx() as conn:
+        conn.execute(
+            "INSERT INTO zk_access_audit (user_id, doc_uuid, purpose, scope, destination_origin,"
+            " field_names_json, outcome, ip, at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                user_id,
+                doc_uuid,
+                str(purpose)[:40],
+                str(scope)[:60],
+                str(destination_origin)[:200],
+                json.dumps([str(f)[:40] for f in (field_names or [])][:30]),
+                str(outcome)[:40],
+                str(ip)[:64],
+                now_iso(),
+            ),
+        )
+
+
+def list_zk_audit(user_id: int, limit=80):
+    with _lock:
+        rows = _connect().execute(
+            "SELECT id, doc_uuid, purpose, scope, destination_origin, field_names_json, outcome, at"
+            " FROM zk_access_audit WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+            (user_id, max(1, min(200, int(limit)))),
+        ).fetchall()
+    out = []
+    for r in rows:
+        d = _row_to_dict(r)
+        d["field_names"] = json.loads(d.pop("field_names_json") or "[]")
+        out.append(d)
+    return out

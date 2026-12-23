@@ -24,6 +24,7 @@ from .routes_sarthi import router as sarthi_router
 from .routes_scans import router as scans_router
 from .routes_tracker import router as tracker_router
 from .routes_vault import router as vault_router
+from .routes_zk_vault import router as zk_vault_router
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 
@@ -130,7 +131,15 @@ async def privacy():
     """Honest plain-language privacy note."""
     return {
         "encrypted_vault": True,
-        "vault_encryption_model": "server_side_per_user_fernet_not_e2ee",
+        "vault_encryption_model": "zero_knowledge_client_side_aes256gcm_v2_plus_legacy_fernet",
+        "zk_vault": {
+            "encryption": "AES-256-GCM (client-side Web Crypto)",
+            "kdf": "PBKDF2-SHA256 (600,000 iterations)",
+            "server_can_decrypt": False,
+            "remote_playwright_allowed": False,
+            "bridge": "Manifest V3 local browser extension",
+        },
+        "legacy_scans_model": "server_side_per_user_fernet_not_e2ee",
         "retention_days": config.SCAN_RETENTION_DAYS,
         "no_sale_of_data": True,
         "autofill": "client_side_only_e2ee",
@@ -140,13 +149,17 @@ async def privacy():
         "notes": [
             "Passwords are hashed with bcrypt and never stored in plain text.",
             "Sessions are httpOnly, SameSite=Strict cookies with logout revocation and token versioning.",
-            "Vault documents, extracted text, and Sarthi conversations are encrypted at rest per user "
-            "(HKDF-SHA256 → Fernet). This is server-side encryption (NOT end-to-end) so the server can "
-            "render previews, match checklists, and run AI reading with your consent.",
-            f"Vault documents auto-delete after {config.SCAN_RETENTION_DAYS} days by default (you can adjust retention per document).",
-            "Autofill profiles are end-to-end encrypted in YOUR browser (AES-256-GCM, PBKDF2-SHA256 250k rounds); "
-            "the server stores only opaque ciphertext it cannot open.",
-            "Sensitive identifiers (Aadhaar, PAN, mobile, account, IFSC) are masked before AI chat processing.",
+            "Zero-Knowledge Vault documents, metadata, and extracted fields are encrypted IN YOUR BROWSER "
+            "(AES-256-GCM, PBKDF2-SHA256 600k rounds, random per-doc DEK) before upload. Samajh servers and "
+            "administrators store ciphertext only and cannot decrypt them.",
+            "Trust boundary: the hosting server serves this app's JavaScript; scanned PDFs/photos need local OCR "
+            "or manual review (never silently sent to the server or AI); losing both your Vault passphrase and "
+            "Recovery Key makes Zero-Knowledge documents permanently unrecoverable (no admin backdoor).",
+            "Vault Access Gateway grants are single-use, expiring (max 300s), origin-pinned, and scoped to exact "
+            "field names. Remote Playwright is intentionally excluded from Zero-Knowledge autofill.",
+            f"Legacy Scans (separated in Vault) use server-side per-user Fernet encryption (NOT zero-knowledge) "
+            f"and auto-delete after {config.SCAN_RETENTION_DAYS} days by default.",
+            "Autofill profiles are end-to-end encrypted in YOUR browser (AES-256-GCM).",
             "Samajh is not an official government portal and never submits applications, pays fees, or bypasses CAPTCHA/OTP.",
             "You can export your data or erase your account anytime from the Profile panel.",
         ],
@@ -159,6 +172,7 @@ app.include_router(docs_router)
 app.include_router(sarthi_router)
 app.include_router(autofill_router)
 app.include_router(vault_router)
+app.include_router(zk_vault_router)
 app.include_router(scans_router)
 app.include_router(tracker_router)
 app.include_router(reco_router)

@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "categories": [
+    { "id": "identity", "label": "Identity Documents", "label_hi": "पहचान दस्तावेज़", "label_mr": "ओळखपत्रे" },
+    { "id": "revenue", "label": "Certificates & Civil", "label_hi": "प्रमाणपत्र एवं नागरिक", "label_mr": "प्रमाणपत्रे व नागरी" },
+    { "id": "education", "label": "Education", "label_hi": "शिक्षा दस्तावेज़", "label_mr": "शैक्षणिक कागदपत्रे" },
+    { "id": "financial", "label": "Financial & Bank", "label_hi": "वित्तीय एवं बैंक", "label_mr": "आर्थिक व बँक" },
+    { "id": "agriculture", "label": "Farmer & Land", "label_hi": "किसान एवं भूमि", "label_mr": "शेतकरी व जमीन" },
+    { "id": "employment", "label": "Employment & Business", "label_hi": "रोजगार एवं व्यवसाय", "label_mr": "रोजगार व व्यवसाय" },
+    { "id": "media", "label": "Photo & Signature", "label_hi": "फोटो एवं हस्ताक्षर", "label_mr": "फोटो व स्वाक्षरी" },
+    { "id": "other", "label": "Other Documents", "label_hi": "अन्य दस्तावेज़", "label_mr": "इतर कागदपत्रे" }
+  ],
+  "document_types": [
+    {
+      "document_type_id": "aadhaar-card",
+      "canonical_name": "Aadhaar Card",
+      "category_id": "identity",
+      "document_code": "UIDAI-AADHAAR",
+      "aliases": ["aadhaar", "aadhar", "uidai", "uid", "आधार", "आधार कार्ड", "आधारकार्ड"],
+      "language": "en,hi,mr",
+      "description": "12-digit unique identity card issued by UIDAI. Sensitive digits are masked by default.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Full name", "sensitive": false, "mask": false },
+        { "key": "dob", "label": "Date of birth", "sensitive": false, "mask": false },
+        { "key": "gender", "label": "Gender", "sensitive": false, "mask": false },
+        { "key": "address", "label": "Address", "sensitive": false, "mask": false },
+        { "key": "pincode", "label": "PIN code", "sensitive": false, "mask": false },
+        { "key": "aadhaar_masked", "label": "Aadhaar number (masked)", "sensitive": true, "mask": true }
+      ]
+    },
+    {
+      "document_type_id": "pan-card",
+      "canonical_name": "PAN Card",
+      "category_id": "identity",
+      "document_code": "ITD-PAN",
+      "aliases": ["pan", "permanent account number", "form 49a", "पैन", "पैन कार्ड", "पॅन", "पॅन कार्ड"],
+      "language": "en,hi,mr",
+      "description": "Permanent Account Number card issued by the Income Tax Department.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Full name", "sensitive": false, "mask": false },
+        { "key": "father_name", "label": "Father's name", "sensitive": false, "mask": false },
+        { "key": "dob", "label": "Date of birth", "sensitive": false, "mask": false },
+        { "key": "pan_masked", "label": "PAN number (masked)", "sensitive": true, "mask": true }
+      ]
+    },
+    {
+      "document_type_id": "passport",
+      "canonical_name": "Passport",
+      "category_id": "identity",
+      "document_code": "MEA-PASSPORT",
+      "aliases": ["passport", "indian passport", "पासपोर्ट", "पारपत्र"],
+      "language": "en,hi,mr",
+      "description": "Travel and identity document issued by the Ministry of External Affairs.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Full name", "sensitive": false, "mask": false },
+        { "key": "passport_no", "label": "Passport number (masked)", "sensitive": true, "mask": true },
+        { "key": "nationality", "label": "Nationality", "sensitive": false, "mask": false },
+        { "key": "dob", "label": "Date of birth", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false },
+        { "key": "expiry_date", "label": "Expiry date", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "driving-licence",
+      "canonical_name": "Driving Licence",
+      "category_id": "identity",
+      "document_code": "RTO-DL",
+      "aliases": ["driving licence", "driving license", "dl", "parivahan", "ड्राइविंग लाइसेंस", "वाहन परवाना", "लाइसेंस"],
+      "language": "en,hi,mr",
+      "description": "Driving licence issued by a Regional Transport Office (RTO).",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Holder name", "sensitive": false, "mask": false },
+        { "key": "licence_no", "label": "Licence number (masked)", "sensitive": true, "mask": true },
+        { "key": "dob", "label": "Date of birth", "sensitive": false, "mask": false },
+        { "key": "address", "label": "Address", "sensitive": false, "mask": false },
+        { "key": "expiry_date", "label": "Valid till", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "voter-id",
+      "canonical_name": "Voter ID (EPIC)",
+      "category_id": "identity",
+      "document_code": "ECI-EPIC",
+      "aliases": ["voter id", "epic", "election card", "मतदाता पहचान पत्र", "वोटर आईडी", "मतदान ओळखपत्र"],
+      "language": "en,hi,mr",
+      "description": "Electoral Photo Identity Card issued by the Election Commission of India.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Elector name", "sensitive": false, "mask": false },
+        { "key": "epic_no", "label": "EPIC number (masked)", "sensitive": true, "mask": true },
+        { "key": "dob", "label": "Date of birth / age", "sensitive": false, "mask": false },
+        { "key": "address", "label": "Address", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "ration-card",
+      "canonical_name": "Ration Card",
+      "category_id": "identity",
+      "document_code": "NFSA-RATION",
+      "aliases": ["ration card", "ration", "bpl", "apl", "nfsa", "राशन कार्ड", "रेशन कार्ड", "शिधापत्रिका"],
+      "language": "en,hi,mr",
+      "description": "Family food security and residence document issued by Food & Civil Supplies.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Head of family", "sensitive": false, "mask": false },
+        { "key": "card_no", "label": "Ration card number (masked)", "sensitive": true, "mask": true },
+        { "key": "card_category", "label": "Card type (APL/BPL/AAY/PHH)", "sensitive": false, "mask": false },
+        { "key": "address", "label": "Address", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "birth-certificate",
+      "canonical_name": "Birth Certificate",
+      "category_id": "revenue",
+      "document_code": "CRS-BIRTH",
+      "aliases": ["birth certificate", "birth", "dob proof", "जन्म प्रमाण पत्र", "जन्म दाखला"],
+      "language": "en,hi,mr",
+      "description": "Official record of birth from Municipal / Civil Registrar.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Child / person name", "sensitive": false, "mask": false },
+        { "key": "dob", "label": "Date of birth", "sensitive": false, "mask": false },
+        { "key": "place_of_birth", "label": "Place of birth", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Registration number", "sensitive": false, "mask": false },
+        { "key": "issuing_authority", "label": "Issuing authority", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "income-certificate",
+      "canonical_name": "Income Certificate",
+      "category_id": "revenue",
+      "document_code": "REV-INCOME",
+      "aliases": ["income certificate", "income proof", "utpanna dakhla", "आय प्रमाण पत्र", "उत्पन्नाचा दाखला", "उत्पन्न प्रमाणपत्र"],
+      "language": "en,hi,mr",
+      "description": "Annual family income certificate issued by Tehsildar / Revenue Authority.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Applicant name", "sensitive": false, "mask": false },
+        { "key": "annual_income", "label": "Annual income", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Certificate number", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false },
+        { "key": "expiry_date", "label": "Valid till", "sensitive": false, "mask": false },
+        { "key": "issuing_authority", "label": "Issuing authority", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "caste-certificate",
+      "canonical_name": "Caste Certificate",
+      "category_id": "revenue",
+      "document_code": "REV-CASTE",
+      "aliases": ["caste certificate", "category certificate", "obc", "sc", "st", "vjnt", "जाति प्रमाण पत्र", "जात प्रमाणपत्र"],
+      "language": "en,hi,mr",
+      "description": "Community / category certificate issued by competent revenue authority.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Applicant name", "sensitive": false, "mask": false },
+        { "key": "category", "label": "Caste / category", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Certificate number", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false },
+        { "key": "issuing_authority", "label": "Issuing authority", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "non-creamy-layer",
+      "canonical_name": "Non-Creamy Layer Certificate",
+      "category_id": "revenue",
+      "document_code": "REV-NCL",
+      "aliases": ["non creamy layer", "non-creamy layer", "ncl", "नॉन क्रीमी लेयर", "नॉन क्रिमीलेअर"],
+      "language": "en,hi,mr",
+      "description": "Annual validity certificate for OBC/VJNT/SBC reservation benefits.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Applicant name", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Certificate number", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false },
+        { "key": "expiry_date", "label": "Valid till", "sensitive": false, "mask": false },
+        { "key": "issuing_authority", "label": "Issuing authority", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "domicile-certificate",
+      "canonical_name": "Domicile Certificate",
+      "category_id": "revenue",
+      "document_code": "REV-DOMICILE",
+      "aliases": ["domicile", "domicile certificate", "residence certificate", "nationality", "निवास प्रमाण पत्र", "अधिवास प्रमाणपत्र", "डोमिसाईल"],
+      "language": "en,hi,mr",
+      "description": "State residence / nationality proof issued by Revenue / District office.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Applicant name", "sensitive": false, "mask": false },
+        { "key": "state", "label": "State", "sensitive": false, "mask": false },
+        { "key": "district", "label": "District", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Certificate number", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "disability-certificate",
+      "canonical_name": "Disability Certificate (UDID)",
+      "category_id": "revenue",
+      "document_code": "DEPWD-UDID",
+      "aliases": ["disability certificate", "udid", "divyang", "pwd", "दिव्यांग प्रमाण पत्र", "अपंगत्व प्रमाणपत्र"],
+      "language": "en,hi,mr",
+      "description": "Disability / UDID certificate issued by competent medical board.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Holder name", "sensitive": false, "mask": false },
+        { "key": "udid_no", "label": "UDID / certificate number (masked)", "sensitive": true, "mask": true },
+        { "key": "percentage", "label": "Disability percentage", "sensitive": false, "mask": false },
+        { "key": "expiry_date", "label": "Valid till", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "ssc-marksheet",
+      "canonical_name": "SSC (10th) Marksheet",
+      "category_id": "education",
+      "document_code": "EDU-SSC-10",
+      "aliases": ["ssc", "10th", "10th marksheet", "class 10", "matric", "दसवीं", "दहावी", "एसएससी"],
+      "language": "en,hi,mr",
+      "description": "Class 10 / Secondary School Certificate marksheet.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Student name", "sensitive": false, "mask": false },
+        { "key": "institution", "label": "School", "sensitive": false, "mask": false },
+        { "key": "board", "label": "Board", "sensitive": false, "mask": false },
+        { "key": "year", "label": "Passing year", "sensitive": false, "mask": false },
+        { "key": "percentage", "label": "Marks / percentage", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Seat / roll number", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "hsc-marksheet",
+      "canonical_name": "HSC (12th) Marksheet",
+      "category_id": "education",
+      "document_code": "EDU-HSC-12",
+      "aliases": ["hsc", "12th", "12th marksheet", "class 12", "intermediate", "बारहवीं", "बारावी", "एचएससी"],
+      "language": "en,hi,mr",
+      "description": "Class 12 / Higher Secondary Certificate marksheet.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Student name", "sensitive": false, "mask": false },
+        { "key": "institution", "label": "College / school", "sensitive": false, "mask": false },
+        { "key": "board", "label": "Board", "sensitive": false, "mask": false },
+        { "key": "year", "label": "Passing year", "sensitive": false, "mask": false },
+        { "key": "percentage", "label": "Marks / percentage", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Seat / roll number", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "diploma-marksheet",
+      "canonical_name": "Diploma Marksheet",
+      "category_id": "education",
+      "document_code": "EDU-DIPLOMA",
+      "aliases": ["diploma", "polytechnic", "msbte", "डिप्लोमा", "पदविका"],
+      "language": "en,hi,mr",
+      "description": "Technical / vocational diploma semester or final marksheet.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Student name", "sensitive": false, "mask": false },
+        { "key": "institution", "label": "Institute", "sensitive": false, "mask": false },
+        { "key": "qualification", "label": "Diploma branch", "sensitive": false, "mask": false },
+        { "key": "board", "label": "Board / university", "sensitive": false, "mask": false },
+        { "key": "year", "label": "Passing year", "sensitive": false, "mask": false },
+        { "key": "percentage", "label": "Marks / percentage", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "degree-certificate",
+      "canonical_name": "Degree Certificate",
+      "category_id": "education",
+      "document_code": "EDU-DEGREE",
+      "aliases": ["degree", "graduation", "btech", "bsc", "ba", "bcom", "convocation", "डिग्री", "पदवी"],
+      "language": "en,hi,mr",
+      "description": "University degree or provisional passing certificate.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Student name", "sensitive": false, "mask": false },
+        { "key": "institution", "label": "University / college", "sensitive": false, "mask": false },
+        { "key": "qualification", "label": "Degree name", "sensitive": false, "mask": false },
+        { "key": "year", "label": "Passing year", "sensitive": false, "mask": false },
+        { "key": "percentage", "label": "CGPA / class", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "bank-passbook",
+      "canonical_name": "Bank Passbook",
+      "category_id": "financial",
+      "document_code": "FIN-PASSBOOK",
+      "aliases": ["bank passbook", "passbook", "cancelled cheque", "बैंक पासबुक", "पासबुक"],
+      "language": "en,hi,mr",
+      "description": "Front page of bank passbook showing holder, IFSC, and account number (masked).",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Account holder name", "sensitive": false, "mask": false },
+        { "key": "bank_name", "label": "Bank name", "sensitive": false, "mask": false },
+        { "key": "ifsc_masked", "label": "IFSC (masked)", "sensitive": true, "mask": true },
+        { "key": "account_masked", "label": "Account number (masked)", "sensitive": true, "mask": true }
+      ]
+    },
+    {
+      "document_type_id": "bank-statement",
+      "canonical_name": "Bank Statement",
+      "category_id": "financial",
+      "document_code": "FIN-STATEMENT",
+      "aliases": ["bank statement", "account statement", "बैंक स्टेटमेंट", "बँक स्टेटमेंट"],
+      "language": "en,hi,mr",
+      "description": "Periodic bank account statement. Avoid sharing full transaction history unnecessarily.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Account holder name", "sensitive": false, "mask": false },
+        { "key": "bank_name", "label": "Bank name", "sensitive": false, "mask": false },
+        { "key": "ifsc_masked", "label": "IFSC (masked)", "sensitive": true, "mask": true },
+        { "key": "account_masked", "label": "Account number (masked)", "sensitive": true, "mask": true },
+        { "key": "period", "label": "Statement period", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "photograph",
+      "canonical_name": "Passport Photograph",
+      "category_id": "media",
+      "document_code": "MEDIA-PHOTO",
+      "aliases": ["photograph", "photo", "passport photo", "फोटो", "छायाचित्र"],
+      "language": "en,hi,mr",
+      "description": "Recent passport-size colour photograph for applications.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Label / owner", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Photo taken date", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "signature",
+      "canonical_name": "Signature Scan",
+      "category_id": "media",
+      "document_code": "MEDIA-SIGN",
+      "aliases": ["signature", "sign", "हस्ताक्षर", "सही"],
+      "language": "en,hi,mr",
+      "description": "Scanned handwritten signature image for online portal uploads.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Owner name", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "land-records",
+      "canonical_name": "Land Records (7/12 / Khatauni)",
+      "category_id": "agriculture",
+      "document_code": "AGRI-LAND",
+      "aliases": ["land records", "7/12", "7-12", "satbara", "khatauni", "khasra", "jamabandi", "सातबारा", "खतौनी", "जमीन रिकॉर्ड"],
+      "language": "en,hi,mr",
+      "description": "Agricultural land ownership extract such as 7/12 (Satbara) or Khatauni.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Owner / cultivator name", "sensitive": false, "mask": false },
+        { "key": "survey_no", "label": "Survey / Gat / Khata number", "sensitive": false, "mask": false },
+        { "key": "village", "label": "Village / district", "sensitive": false, "mask": false },
+        { "key": "area", "label": "Land area", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "farmer-certificate",
+      "canonical_name": "Farmer Certificate",
+      "category_id": "agriculture",
+      "document_code": "AGRI-FARMER",
+      "aliases": ["farmer certificate", "kisan card", "pm-kisan", "shetkari", "किसान प्रमाण पत्र", "शेतकरी दाखला"],
+      "language": "en,hi,mr",
+      "description": "Certificate confirming agriculturalist / farmer status.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Farmer name", "sensitive": false, "mask": false },
+        { "key": "certificate_no", "label": "Certificate / Kisan ID", "sensitive": false, "mask": false },
+        { "key": "district", "label": "District", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "employment-documents",
+      "canonical_name": "Employment Documents / Salary Slip",
+      "category_id": "employment",
+      "document_code": "EMP-DOC",
+      "aliases": ["employment", "salary slip", "offer letter", "experience letter", "form 16", "वेतन पर्ची", "नौकरी कागदपत्रे"],
+      "language": "en,hi,mr",
+      "description": "Employment letter, payslip, or Form 16 income record.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Employee name", "sensitive": false, "mask": false },
+        { "key": "employer", "label": "Employer / organisation", "sensitive": false, "mask": false },
+        { "key": "period", "label": "Month / financial year", "sensitive": false, "mask": false },
+        { "key": "amount", "label": "Amount / salary", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "business-documents",
+      "canonical_name": "Business Documents (Udyam / GST)",
+      "category_id": "employment",
+      "document_code": "BIZ-UDYAM-GST",
+      "aliases": ["business", "udyam", "msme", "gst", "gstin", "shop act", "उद्यम", "व्यापार दस्तावेज़", "व्यवसाय कागदपत्रे"],
+      "language": "en,hi,mr",
+      "description": "Udyam MSME registration, GST certificate, or Shop Act licence.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Proprietor / business name", "sensitive": false, "mask": false },
+        { "key": "registration_no", "label": "Registration / Udyam / GSTIN", "sensitive": false, "mask": false },
+        { "key": "address", "label": "Business address", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Issue date", "sensitive": false, "mask": false }
+      ]
+    },
+    {
+      "document_type_id": "address-utility-bill",
+      "canonical_name": "Electricity / Utility Bill",
+      "category_id": "revenue",
+      "document_code": "UTIL-BILL",
+      "aliases": ["electricity bill", "water bill", "utility bill", "rent agreement", "address proof", "बिजली बिल", "वीज बिल", "पता प्रमाण"],
+      "language": "en,hi,mr",
+      "description": "Recent utility bill or registered rent agreement used as address proof.",
+      "extraction_schema_version": 1,
+      "fields": [
+        { "key": "full_name", "label": "Consumer / tenant name", "sensitive": false, "mask": false },
+        { "key": "address", "label": "Address", "sensitive": false, "mask": false },
+        { "key": "issue_date", "label": "Bill date", "sensitive": false, "mask": false },
+        { "key": "amount", "label": "Amount", "sensitive": false, "mask": false }
+      ]
+    }
+  ]
+}

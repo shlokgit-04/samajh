@@ -390,15 +390,228 @@
         </div>
 
         <div class="privacy-honesty-strip">
-          <strong>How encryption works here:</strong> Vault documents and extracted metadata are encrypted at rest per user (HKDF-SHA256 + Fernet) — this is <em>server-side encryption</em> (not end-to-end) so Samajh can render previews, match checklists, and read files with your consent. Below, the Auto-fill Profile is <em>end-to-end encrypted in your browser</em> (AES-256-GCM).
+          <strong>Zero-Knowledge Client-Side Vault:</strong> New documents, metadata, and extracted fields are encrypted <em>inside your browser</em> (<code>AES-256-GCM</code>, <code>PBKDF2-SHA256</code> 600k rounds, per-document DEK) before upload — Samajh servers and administrators receive ciphertext only and cannot decrypt your files. <em>Trust boundaries:</em> the hosting server delivers this app’s JavaScript; scanned PDFs/photos need local OCR or manual entry (never silently sent to the server or AI); losing both your Vault passphrase and Recovery Key makes encrypted files permanently unrecoverable. Legacy server-encrypted scans remain separated below.
         </div>
 
-        <div class="signin-gate" id="vault-gate">
-          <p>Sign in to upload PDFs or photos, organize categories, track expiry dates, match requirements against official schemes, and manage your encrypted Auto-fill profile.</p>
-          <button class="primary-btn" id="vault-signin" type="button" data-i18n="nav.signin">Sign in</button>
+        <!-- ========== UNIFIED SEARCH (Catalogue EN/HI/MR + Unlocked Client Docs) ========== -->
+        <div class="zk-search-card" id="zk-search-card">
+          <div class="zk-search-bar">
+            <label class="visually-hidden" for="zk-unified-search">Search document types and stored Vault documents</label>
+            <input id="zk-unified-search" type="search" placeholder="Search Aadhaar, आधार, आय प्रमाण पत्र, उत्पन्नाचा दाखला, PAN, 10th marksheet…" autocomplete="off" />
+            <label class="visually-hidden" for="zk-cat-filter">Filter category</label>
+            <select id="zk-cat-filter"><option value="">All categories</option></select>
+          </div>
+          <div id="zk-search-results"></div>
         </div>
 
-        <div id="vault-body" hidden>
+        <!-- ========== SIGNED-OUT GATE FOR ZK VAULT ========== -->
+        <div class="signin-gate" id="zk-signed-out">
+          <p>Sign in to initialize your Zero-Knowledge keyring, encrypt documents locally in your browser, extract structured fields offline, and generate single-use autofill grants for the Samajh Extension.</p>
+          <button class="primary-btn" id="zk-signin-btn" type="button" data-i18n="nav.signin">Sign in</button>
+        </div>
+
+        <!-- ========== SIGNED-IN ZERO-KNOWLEDGE VAULT ========== -->
+        <div id="zk-signed-in" hidden>
+          <!-- Keyring Gate: Setup / Unlock / Unlocked Strip -->
+          <div class="zk-keyring-card">
+            <div class="zk-keyring-head">
+              <h2>Zero-Knowledge Keyring</h2>
+              <span class="zk-pill zk-warn" id="zk-lock-pill">Not initialized</span>
+            </div>
+
+            <!-- State 1: Initialize -->
+            <div id="zk-setup-card" hidden>
+              <p class="muted small">Create a separate Vault passphrase (never sent to the server). A one-time 256-bit Recovery Key will be shown once right after setup.</p>
+              <form id="zk-setup-form" class="auth-form">
+                <div class="form-row two">
+                  <label>Vault passphrase (min 10 chars)
+                    <input id="zk-setup-pw" type="password" minlength="10" autocomplete="new-password" required />
+                  </label>
+                  <label>Confirm Vault passphrase
+                    <input id="zk-setup-pw2" type="password" minlength="10" autocomplete="new-password" required />
+                  </label>
+                </div>
+                <label class="consent-row">
+                  <input id="zk-setup-ack" type="checkbox" required />
+                  <span>I understand Samajh has NO administrator backdoor: if I lose both my Vault passphrase and Recovery Key, my Zero-Knowledge documents become permanently unrecoverable.</span>
+                </label>
+                <div class="head-actions">
+                  <button type="submit" class="primary-btn" id="zk-setup-btn">Initialize Zero-Knowledge Vault</button>
+                </div>
+              </form>
+              <div class="error-note" id="zk-setup-err" hidden></div>
+            </div>
+
+            <!-- State 2: Unlock -->
+            <div id="zk-unlock-card" hidden>
+              <form id="zk-unlock-form" class="auth-form">
+                <div id="zk-unlock-pw-wrap">
+                  <label>Vault passphrase
+                    <input id="zk-unlock-pw" type="password" autocomplete="off" placeholder="Enter your Vault passphrase to decrypt locally" />
+                  </label>
+                </div>
+                <div id="zk-unlock-rec-wrap" hidden>
+                  <label>256-bit Recovery Key
+                    <input id="zk-unlock-rec" type="text" autocomplete="off" placeholder="XXXX-XXXX-XXXX-…" />
+                  </label>
+                </div>
+                <div class="head-actions">
+                  <button type="submit" class="primary-btn" id="zk-unlock-btn">Unlock Vault in memory</button>
+                  <label class="inline-check"><input type="checkbox" id="zk-unlock-mode" /> <span>Use Recovery Key instead</span></label>
+                </div>
+              </form>
+              <div class="error-note" id="zk-unlock-err" hidden></div>
+            </div>
+
+            <!-- State 3: Unlocked bar -->
+            <div id="zk-unlocked-bar" class="zk-unlocked-bar" hidden>
+              <span class="mono small muted" id="zk-key-version">Key v1</span>
+              <div class="head-actions">
+                <button type="button" class="tool-btn btn-sm" id="zk-rotate-toggle">Rotate keys</button>
+                <button type="button" class="tool-btn btn-sm" id="zk-lock-btn">Lock Vault</button>
+              </div>
+            </div>
+
+            <div id="zk-rotate-panel" hidden>
+              <form id="zk-rotate-form" class="auth-form">
+                <div class="form-row three">
+                  <label>Rotation mode
+                    <select id="zk-rot-mode">
+                      <option value="passphrase">New passphrase (same Master Key)</option>
+                      <option value="recovery">Recover via Recovery Key + new passphrase</option>
+                      <option value="vmk">Full Master Key (VMK) rotation</option>
+                    </select>
+                  </label>
+                  <label>Current passphrase (or Recovery Key)
+                    <input id="zk-rot-current" type="password" autocomplete="off" required />
+                  </label>
+                  <label>New Vault passphrase (min 10 chars)
+                    <input id="zk-rot-new" type="password" minlength="10" autocomplete="new-password" required />
+                  </label>
+                </div>
+                <button type="submit" class="primary-btn btn-sm" id="zk-rot-submit">Rotate &amp; issue new Recovery Key</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ========== SECTION A: STORED DOCUMENTS ========== -->
+          <section class="zk-section" id="zk-stored-section" aria-labelledby="zk-stored-h">
+            <div class="zk-section-head">
+              <h2 id="zk-stored-h">Stored Documents <span class="zk-count" id="zk-stored-count">0</span></h2>
+              <span class="zk-section-tag">Section A · Encrypted ciphertext</span>
+            </div>
+            <div id="zk-stored-list" class="vault-grid"></div>
+          </section>
+
+          <!-- ========== SECTION B: NEW DOCUMENTS (UPLOAD + LOCAL EXTRACTION + REVIEW) ========== -->
+          <section class="zk-section" id="zk-upload-section" aria-labelledby="zk-new-h">
+            <div class="zk-section-head">
+              <h2 id="zk-new-h">New Documents <span class="zk-count" id="zk-new-count">0</span></h2>
+              <span class="zk-section-tag">Section B · Local extraction &amp; review</span>
+            </div>
+            <form id="zk-upload-form" class="zk-upload-strip">
+              <label>Document type (from catalogue)
+                <select id="zk-upload-type" required><option value="">Choose document type…</option></select>
+              </label>
+              <label>PDF or image (JPG, PNG, WebP · max 10 MB)
+                <input id="zk-upload-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" required />
+              </label>
+              <button type="submit" class="primary-btn">Process locally</button>
+            </form>
+            <div id="zk-new-list"></div>
+            <div id="zk-review-card" class="zk-review-card" hidden></div>
+          </section>
+
+          <!-- ========== SECTION C: UPLOAD OTHER (CUSTOM / UNVERIFIED) ========== -->
+          <section class="zk-section zk-section-other" id="zk-other-section" aria-labelledby="zk-other-h">
+            <div class="zk-section-head">
+              <h2 id="zk-other-h">Upload Other</h2>
+              <span class="zk-section-tag">Section C · Custom (unverified type)</span>
+            </div>
+            <p class="muted small">For documents not listed in the official catalogue. Saved encrypted in your Vault and clearly marked as a custom, unverified document type.</p>
+            <form id="zk-other-form" class="zk-upload-strip">
+              <label>Custom document name
+                <input id="zk-other-name" type="text" maxlength="100" placeholder="e.g. Hostel Allotment Letter" required />
+              </label>
+              <label>Category
+                <select id="zk-other-category"></select>
+              </label>
+              <label>File (PDF, JPG, PNG, WebP)
+                <input id="zk-other-file" type="file" accept=".pdf,image/jpeg,image/png,image/webp" required />
+              </label>
+              <button type="submit" class="primary-btn">Process locally</button>
+            </form>
+          </section>
+
+          <!-- ========== VAULT ACCESS GATEWAY & EXTENSION BRIDGE ========== -->
+          <section class="zk-section" id="zk-gateway-card" aria-labelledby="zk-gw-h">
+            <div class="zk-section-head">
+              <h2 id="zk-gw-h">Vault Access Gateway &amp; Autofill Bridge</h2>
+              <span class="zk-section-tag">Single-use · Origin-pinned</span>
+            </div>
+            <p class="muted small">Issue a short-lived (120s) single-use grant that transfers <strong>selected encrypted fields only</strong> (never the full document file) to the <strong>Samajh MV3 Browser Extension</strong>. Remote Playwright is intentionally excluded because a remote server cannot be zero-knowledge.</p>
+            <form id="zk-gw-form" class="auth-form">
+              <div class="form-row two">
+                <label>Document
+                  <select id="zk-gw-doc" required><option value="">Select encrypted document…</option></select>
+                </label>
+                <label>Exact destination website origin
+                  <input id="zk-gw-origin" type="url" placeholder="https://scholarships.gov.in" required />
+                </label>
+              </div>
+              <div>
+                <p class="small"><strong>Select exact fields to allow:</strong></p>
+                <div id="zk-gw-fields" class="zk-gw-scopes"></div>
+              </div>
+              <div>
+                <p class="small"><strong>Separate permission consents (one does not imply another):</strong></p>
+                <div class="zk-gw-scopes">
+                  <label class="inline-check"><input type="checkbox" data-gw-scope value="vault_metadata" /> <span>Vault metadata access</span></label>
+                  <label class="inline-check"><input type="checkbox" data-gw-scope value="selected_fields" checked /> <span>Selected document fields</span></label>
+                  <label class="inline-check"><input type="checkbox" data-gw-scope value="autofill_transfer" checked /> <span>Autofill transfer to extension</span></label>
+                  <label class="inline-check"><input type="checkbox" data-gw-scope value="external_file_upload" /> <span>External file upload (not used here)</span></label>
+                  <label class="inline-check"><input type="checkbox" data-gw-scope value="external_ai_processing" /> <span>External AI processing (not used here)</span></label>
+                  <label class="inline-check"><input type="checkbox" data-gw-scope value="application_submit" /> <span>Application submit (manual only)</span></label>
+                </div>
+              </div>
+              <div id="zk-gw-preview"></div>
+              <label class="consent-row">
+                <input type="checkbox" id="zk-gw-approve" required />
+                <span>I explicitly approve issuing this single-use encrypted transfer envelope for the origin and fields shown above.</span>
+              </label>
+              <div class="head-actions">
+                <button type="submit" class="primary-btn">Issue Grant &amp; Generate Transfer Envelope</button>
+              </div>
+            </form>
+            <div class="error-note" id="zk-gw-err" hidden></div>
+            <div id="zk-gw-output" class="zk-env-output" hidden>
+              <p class="mono small" id="zk-gw-stats"></p>
+              <label class="visually-hidden" for="zk-gw-envelope">Encrypted Transfer Envelope</label>
+              <textarea id="zk-gw-envelope" rows="4" readonly></textarea>
+              <div class="head-actions">
+                <button type="button" class="primary-btn btn-sm" id="zk-gw-copy">Copy encrypted envelope</button>
+                <button type="button" class="link-btn" id="zk-gw-clear">Clear</button>
+                <a class="link-btn" href="/test-portal.html" target="_blank" rel="noopener noreferrer">Open synthetic test portal</a>
+              </div>
+            </div>
+
+            <details class="br-details">
+              <summary>Zero-Knowledge Gateway audit log (field names only — zero plaintext)</summary>
+              <div id="zk-audit-list"></div>
+            </details>
+          </section>
+        </div>
+
+        <!-- ========== PRESERVED LEGACY SERVER-ENCRYPTED SCANS (NOT ZERO-KNOWLEDGE) ========== -->
+        <details class="zk-legacy-details">
+          <summary>Legacy Server-Encrypted Scans (NOT Zero-Knowledge) &amp; Smart Scheme Matcher</summary>
+          <div class="zk-legacy-body">
+            <p class="muted small">These older records use server-side per-user Fernet encryption so Samajh can render previews or run consented AI reading. Migrate new sensitive documents into the Zero-Knowledge Vault above.</p>
+            <div class="signin-gate" id="vault-gate">
+              <p>Sign in to view legacy server-encrypted scans and match official checklists.</p>
+              <button class="primary-btn" id="vault-signin" type="button" data-i18n="nav.signin">Sign in</button>
+            </div>
+            <div id="vault-body" hidden>
           <!-- Upload form -->
           <form class="app-form vault-upload-card" id="vault-upload-form">
             <div class="form-row two">
@@ -474,7 +687,9 @@
             <summary>Vault security &amp; access log</summary>
             <div id="vault-audit-list"></div>
           </details>
-        </div>
+            </div>
+          </div>
+        </details>
 
         <!-- Client-side E2EE Auto-fill Profile (always usable locally even signed out) -->
         <div class="autofill-section">
@@ -774,6 +989,53 @@
         <span data-i18n="comfort.autospeak">Read answers aloud automatically</span>
       </label>
       <p class="muted small" data-i18n="comfort.ttsNote">Uses your device voices via Web Speech API.</p>
+    </div>
+  </div>
+
+  <!-- ============ ZERO-KNOWLEDGE ONE-TIME RECOVERY KEY MODAL ============ -->
+  <div class="overlay" id="zk-recovery-overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="zk-rec-title">
+      <h2 id="zk-rec-title">Save Your One-Time Recovery Key</h2>
+      <p class="muted small">This 256-bit Recovery Key is shown <strong>only once</strong> and is NEVER stored on the server. Print it or write it down offline. If you lose both your Vault passphrase and this key, your Zero-Knowledge documents are permanently unrecoverable.</p>
+      <div class="zk-recovery-box" id="zk-recovery-code" aria-live="polite"></div>
+      <div class="head-actions">
+        <button type="button" class="tool-btn btn-sm" id="zk-recovery-copy">Copy Recovery Key</button>
+      </div>
+      <label class="consent-row" style="margin-top:12px">
+        <input type="checkbox" id="zk-recovery-saved" />
+        <span>I have saved this Recovery Key securely offline.</span>
+      </label>
+      <div class="head-actions" style="margin-top:12px">
+        <button type="button" class="primary-btn" id="zk-recovery-done" disabled>Continue to Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ZERO-KNOWLEDGE DOCUMENT PREVIEW & EDIT MODAL ============ -->
+  <div class="overlay" id="zk-doc-overlay" hidden>
+    <div class="dialog dialog-wide" role="dialog" aria-modal="true" aria-labelledby="zk-m-title">
+      <button class="dialog-close" id="zk-m-close" type="button" aria-label="Close">×</button>
+      <h2 id="zk-m-title">Encrypted document</h2>
+      <p class="mono small muted" id="zk-m-type-badge"></p>
+      <div class="vdoc-grid" style="margin-top:12px">
+        <div id="zk-doc-preview" class="vdoc-preview"></div>
+        <form id="zk-m-form" class="auth-form">
+          <label>Document label
+            <input type="text" id="zk-m-label" maxlength="120" required />
+          </label>
+          <label>Expiry date (optional)
+            <input type="date" id="zk-m-expiry" />
+          </label>
+          <div id="zk-doc-fields-host" class="zk-fields-grid"></div>
+          <label>Private notes (encrypted)
+            <input type="text" id="zk-m-notes" maxlength="400" />
+          </label>
+          <div class="head-actions">
+            <button type="submit" class="primary-btn btn-sm">Save encrypted changes</button>
+            <button type="button" class="tool-btn btn-sm" id="zk-m-dl">Download decrypted</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 

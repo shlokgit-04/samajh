@@ -4,6 +4,7 @@
 import { initAdminUI, refreshAdminOverview } from "./admin.js";
 import { escHtml, safeUrl } from "./safe_md.js";
 import { initSarthi, openUrlInBrowser, setSarthiUser, switchSarthiSideTab } from "./sarthi.js";
+import { getZkDocStats, initZkVault, refreshZkVault } from "./vault_zk.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -393,7 +394,7 @@ function selectTab(which) {
   });
   if (which === "dashboard") { refreshTracker(); refreshForYou(); }
   if (which === "explore") { loadExplore(); loadCentres(); }
-  if (which === "vault") { refreshVault(); }
+  if (which === "vault") { refreshZkVault(); refreshVault(); }
 }
 
 Object.keys(TABS).forEach((key) => {
@@ -486,11 +487,13 @@ function setUser(user) {
     $("role-select").value = user.role || "citizen";
     if (user.area && !$("centre-area").value) $("centre-area").value = user.area;
     refreshVault();
+    refreshZkVault();
     refreshTracker();
     refreshForYou();
     refreshAlertsBadge();
   } else {
     state.vaultDocs = [];
+    refreshZkVault();
     $("alerts-badge").hidden = true;
     $("kpi-apps").textContent = "—";
     $("kpi-alerts").textContent = "—";
@@ -1041,12 +1044,15 @@ async function refreshVault() {
     populateCategorySelects();
 
     const expiring = state.vaultDocs.filter((d) => d.expiry_status === "expired" || d.expiry_status === "expiring_soon").length;
-    $("kpi-docs").textContent = String(state.vaultDocs.length);
-    $("kpi-expiring").textContent = String(expiring);
+    const zkStats = getZkDocStats();
+    const totalDocs = state.vaultDocs.length + zkStats.count;
+    const totalExp = expiring + zkStats.expiring;
+    $("kpi-docs").textContent = String(totalDocs);
+    $("kpi-expiring").textContent = String(totalExp);
 
     if ($("dash-missing-docs")) {
-      $("dash-missing-docs").innerHTML = state.vaultDocs.length
-        ? `<p class="small"><strong>${state.vaultDocs.length}</strong> encrypted document(s) saved. ${expiring ? `<span class="adm-err">${expiring} expired/expiring soon.</span>` : "No expiry issues."}</p>`
+      $("dash-missing-docs").innerHTML = totalDocs
+        ? `<p class="small"><strong>${totalDocs}</strong> encrypted document(s) saved (${zkStats.count} zero-knowledge, ${state.vaultDocs.length} legacy). ${totalExp ? `<span class="adm-err">${totalExp} expired/expiring soon.</span>` : "No expiry issues."}</p>`
         : '<p class="muted small">Upload documents in Vault to check readiness for schemes.</p>';
     }
 
@@ -1411,6 +1417,18 @@ async function boot() {
   populateSelects();
   applyI18n();
   initAdminUI();
+  initZkVault({
+    api,
+    toast,
+    openAuth,
+    getUser: () => state.user,
+    onZkDocsChanged: (zkCount, zkExpiring) => {
+      const legacyCount = state.vaultDocs.length;
+      const legacyExp = state.vaultDocs.filter((d) => d.expiry_status === "expired" || d.expiry_status === "expiring_soon").length;
+      if ($("kpi-docs")) $("kpi-docs").textContent = String(legacyCount + zkCount);
+      if ($("kpi-expiring")) $("kpi-expiring").textContent = String(legacyExp + zkExpiring);
+    },
+  });
   initSarthi({
     getLang: () => state.lang,
     getUser: () => state.user,

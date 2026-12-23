@@ -1,12 +1,15 @@
 /* Samajh Service Worker — caches ONLY the public static app shell.
    NEVER caches /api/*, vault downloads, browser frames, or authenticated data. */
 
-const CACHE_NAME = "samajh-shell-v3";
+const CACHE_NAME = "samajh-shell-v5";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
   "/styles.css",
   "/app.js",
+  "/vault_crypto.js",
+  "/vault_extract.js",
+  "/vault_zk.js",
   "/autofill.js",
   "/about.html",
   "/privacy.html",

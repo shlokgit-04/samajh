@@ -33,19 +33,20 @@ footer a { color:var(--soft-ink); }
 </header>
 
 <h1>Privacy &amp; Security</h1>
-<p class="updated">Last updated: 11 November 2026</p>
-<p>Samajh (समझ) helps you deal with confusing Indian paperwork. This policy explains, in plain language, what the app stores, what it never stores, and what you control.</p>
+<p class="updated">Last updated: 23 December 2026</p>
+<p>Samajh (समझ) helps you deal with confusing Indian paperwork. This policy explains, in plain language, what the app stores, what it cannot decrypt, and what you control.</p>
 
 <h2>The short version</h2>
 <div class="card">
 <ul>
-<li><strong>Vault documents &amp; Sarthi chats:</strong> encrypted at rest with Fernet using a per-user HKDF-SHA256-derived key. This is <em>server-side encryption</em> (not end-to-end) so Samajh can render previews, match checklists, and process documents with your consent.</li>
-<li><strong>Autofill profiles:</strong> end-to-end encrypted inside <em>your browser</em> (AES-256-GCM, PBKDF2-SHA256 250,000 rounds). The passphrase never leaves your device; the server stores only opaque ciphertext it cannot open.</li>
+<li><strong>Zero-Knowledge Vault (new documents):</strong> encrypted <em>inside your browser</em> using Web Crypto <code>AES-256-GCM</code> with a per-document random DEK wrapped by your random 256-bit Master Key (derived via <code>PBKDF2-SHA256</code>, 600,000 rounds, and a one-time Recovery Key). Samajh servers, database administrators, and app admins store ciphertext only and cannot decrypt these documents or their extracted fields.</li>
+<li><strong>Honest Zero-Knowledge trust boundary:</strong> the hosting server serves this web app's JavaScript. Scanned PDFs/photos need optional local OCR or manual field entry (never silently sent to the server or external AI). There is <strong>no admin backdoor</strong> — if you lose both your Vault passphrase and Recovery Key, your Zero-Knowledge files are permanently unrecoverable.</li>
+<li><strong>Autofill Bridge (MV3 browser extension):</strong> Vault Access Gateway grants are single-use, expiring (max 300 seconds), origin-pinned, and scoped to exact field names only. Decryption and autofill happen locally inside the Samajh Manifest V3 extension — remote Playwright is intentionally excluded because a remote server cannot be zero-knowledge.</li>
+<li><strong>Legacy Scans &amp; Sarthi chats:</strong> encrypted at rest with per-user HKDF-SHA256 → Fernet. This is <em>server-side encryption</em> (NOT zero-knowledge) so Samajh can render previews, match checklists, and process documents with your consent.</li>
+<li><strong>Autofill profiles:</strong> end-to-end encrypted inside <em>your browser</em> (AES-256-GCM, PBKDF2-SHA256 250,000 rounds).</li>
 <li><strong>Not an official portal:</strong> Samajh is an independent citizen assistance tool and never submits government applications, takes payments, or bypasses CAPTCHA/OTP.</li>
-<li>Saved scans auto-delete after 30 days, or the moment you delete them.</li>
-<li>Passwords are hashed with bcrypt. Plaintext passwords are never stored or logged.</li>
-<li>No data is sold, and there are no ads or third-party tracking cookies.</li>
-<li>You can export everything, or erase your whole account, yourself, from the Account panel.</li>
+<li>Passwords are hashed with bcrypt. Plaintext passwords are never stored or logged. No data is sold, and there are no ads or third-party tracking cookies.</li>
+<li>You can export everything, or erase your whole account (cascading all Zero-Knowledge and legacy tables), from the Profile panel.</li>
 </ul>
 </div>
 

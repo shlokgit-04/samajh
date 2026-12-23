@@ -21,9 +21,39 @@ Profile, privacy settings, data export, account deletion, and the **Admin API-Ke
 
 | Data | Encryption Model | Server Access |
 |---|---|---|
-| **Vault documents, metadata, extracted text & Sarthi chats** | Per-user HKDF-SHA256 → Fernet (server-side encryption at rest in SQLite BLOBs) | **NOT E2EE** — server decrypts on demand for preview, matching, and consented AI reading |
+| **Zero-Knowledge Vault (`zk_*` tables)** | Client-side WebCrypto `AES-256-GCM` (`zk-aes256gcm-v2`), random 256-bit `VMK` wrapped by `PBKDF2-SHA256` (600,000 rounds) + HKDF 256-bit Recovery Key, unique random 256-bit `DEK` per doc, AAD-bound | **Zero-Knowledge ciphertext only** — server & admins cannot decrypt files, metadata, or extracted fields |
 | **Auto-fill profile** | Client-side WebCrypto AES-256-GCM (PBKDF2-SHA256, 250,000 rounds) | **E2EE** — passphrase never leaves browser; server stores opaque ciphertext only |
+| **Legacy Scans & Sarthi chats** | Per-user HKDF-SHA256 → Fernet (server-side encryption at rest in SQLite BLOBs) | **NOT Zero-Knowledge** — server decrypts on demand for preview, matching, and consented AI reading |
 | **Admin AI API keys** | Dedicated HKDF-SHA256 → Fernet key (`samajh:admin:apikeys:v1`) | Encrypted at rest; never logged or returned unmasked |
+
+> **Zero-Knowledge Trust Boundaries:**
+> 1. The hosting server delivers the app's static HTML/JS; a compromised host serving malicious JS could intercept future browser unlocks.
+> 2. Local extraction supports selectable-text PDFs (native `DecompressionStream`); scanned PDFs/images require optional local OCR or manual entry (never silently sent to the server or AI).
+> 3. **No admin backdoor:** losing both your Vault passphrase and one-time Recovery Key makes Zero-Knowledge documents permanently unrecoverable.
+> 4. Remote Playwright (`app/browser_service.py`) is intentionally excluded from Zero-Knowledge autofill because a remote server cannot be zero-knowledge.
+
+## Zero-Knowledge MV3 Browser Extension (`extension/`)
+
+1. Open Chrome, Edge, or Brave and go to `chrome://extensions` (or `edge://extensions`).
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and choose the `extension/` directory.
+4. In Samajh **Vault → Vault Access Gateway & Autofill Bridge**, issue a single-use, origin-pinned Transfer Envelope (~1.2 KB ciphertext-only) for the target site (try `/test-portal.html` locally).
+5. Open the target website, click the **Samajh ZK Bridge** extension icon, paste the envelope, enter your Vault passphrase (held in popup RAM only), review the masked matched/blocked/unmatched fields, and click **Approve & Fill**. The extension never fills passwords/OTP/CAPTCHA/cards and never auto-submits.
+
+## Measured ZK Performance Benchmarks (Node v24.14.0 Web Crypto, synthetic payloads)
+
+| Operation | Measured Time / Size |
+|---|---|
+| Keyring setup (`PBKDF2-SHA256` 600k + wraps) | `521.99 ms` |
+| Keyring unlock (`PBKDF2-SHA256` 600k + verify) | `471.88 ms` |
+| Local `FlateDecode` PDF extract + schema parse | `39.64 ms` |
+| Extension Transfer Envelope size | **`1,259 bytes` (`1.23 KB`)** (no file blob) |
+| Extension envelope decrypt (incl. 600k PBKDF2) | `358.82 ms` |
+| Deterministic DOM field match (10 inputs, 5 blocked) | `2.29 ms` |
+| 1 MB doc — encrypt / fields-only decrypt / full-file decrypt | `85.03 ms` / **`5.31 ms`** / `47.73 ms` |
+| 5 MB doc — encrypt / fields-only decrypt / full-file decrypt | `419.55 ms` / **`2.94 ms`** / `34.77 ms` |
+
+*Benchmarks run on this Windows development machine with synthetic payloads (`node tests/zk_crypto_and_perf.mjs`); mobile devices will be slower for 600k PBKDF2 iterations.*
 
 ---
 
@@ -46,6 +76,7 @@ playwright install chromium
 Run tests:
 ```bash
 python -m pytest tests/ -v
+node tests/zk_crypto_and_perf.mjs
 ```
 
 ---

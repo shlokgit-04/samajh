@@ -484,8 +484,10 @@ function init() {
   $("af-print-btn").addEventListener("click", printSheet);
   $("af-download-btn").addEventListener("click", downloadValues);
 
-  fetch("/api/auth/me", { credentials: "same-origin" })
+  const mePromise = window.__samajhMePromise || (window.__samajhMePromise = fetch("/api/auth/me", { credentials: "same-origin" })
     .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null));
+  mePromise
     .then((me) => {
       window.SAMAJH_USER = me && me.id ? me : null;
     })

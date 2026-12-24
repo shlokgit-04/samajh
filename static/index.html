@@ -233,16 +233,7 @@
 
     <!-- ==================== 3. SARTHI AGENTIC BROWSER WORKSPACE ==================== -->
     <section class="panel" id="panel-sarthi" role="tabpanel" aria-labelledby="tab-sarthi" hidden>
-      <div class="sw-shell" id="sarthi-shell" data-mob="browser">
-        <!-- Mobile view switcher (hidden on desktop) -->
-        <div class="sw-mob-tabs" role="tablist" aria-label="Sarthi workspace view">
-          <button type="button" class="sw-mob-tab is-active" data-sw-mob="browser" role="tab" aria-selected="true">Browser</button>
-          <button type="button" class="sw-mob-tab" data-sw-mob="agent" role="tab" aria-selected="false">Sarthi</button>
-          <button type="button" class="sw-mob-tab" data-sw-mob="fields" role="tab" aria-selected="false">Fields</button>
-          <button type="button" class="sw-mob-tab" data-sw-mob="activity" role="tab" aria-selected="false">Activity</button>
-          <button type="button" class="sw-mob-tab" data-sw-mob="reader" role="tab" aria-selected="false">Reader</button>
-        </div>
-
+      <div class="sw-shell" id="sarthi-shell" data-mob="browser" data-mode="simple">
         <!-- Compact Browser Tab Bar + Navigation / Origin Toolbar -->
         <div class="sw-topbar">
           <div class="sw-tabstrip" role="tablist" aria-label="Browser tabs">
@@ -262,7 +253,7 @@
               <button type="button" class="sw-icon-btn" id="br-back-btn" title="Back" aria-label="Back">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
-              <button type="button" class="sw-icon-btn" id="br-fwd-btn" title="Forward" aria-label="Forward">
+              <button type="button" class="sw-icon-btn sw-adv-only" id="br-fwd-btn" title="Forward" aria-label="Forward">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
               </button>
               <button type="button" class="sw-icon-btn" id="br-reload-btn" title="Reload active tab" aria-label="Reload">
@@ -272,19 +263,23 @@
 
             <form class="sw-url-form" id="br-url-form">
               <div class="sw-url-wrap">
-                <span class="sw-origin-pill" id="br-trust-badge"><span class="sw-dot" id="br-trust-dot"></span><span id="br-trust-text">Isolated</span></span>
-                <label class="visually-hidden" for="br-url">Website URL</label>
-                <input id="br-url" class="sw-url-input" type="url" placeholder="https://scholarships.gov.in/" autocomplete="off" />
+                <span class="sw-origin-pill" id="br-trust-badge"><span class="sw-dot" id="br-trust-dot"></span><span id="br-trust-text">Safe browser</span></span>
+                <label class="visually-hidden" for="br-url">Website address</label>
+                <input id="br-url" class="sw-url-input" type="text" inputmode="url" placeholder="scholarships.gov.in" autocomplete="off" />
               </div>
               <button type="submit" class="sw-icon-btn is-primary" id="br-go-btn">Go</button>
             </form>
 
             <div class="sw-toolbar-actions">
-              <button type="button" class="sw-icon-btn" id="br-manual-btn" title="Toggle manual control">Manual</button>
-              <button type="button" class="sw-icon-btn" id="sw-history-toggle" title="Saved conversations" aria-label="Conversations">
+              <button type="button" class="sw-icon-btn sw-adv-only" id="br-manual-btn" title="Take manual control">Manual</button>
+              <button type="button" class="sw-icon-btn" id="sw-history-toggle" title="Saved chats" aria-label="Saved chats">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               </button>
-              <button type="button" class="sw-icon-btn is-danger" id="br-close-btn" title="Kill isolated browser session" hidden>Kill</button>
+              <button type="button" class="sw-icon-btn" id="sw-help-btn" title="Quick guide" aria-label="Show quick guide">?</button>
+              <button type="button" class="sw-icon-btn" id="sw-settings-btn" title="Workspace settings" aria-label="Workspace settings" aria-expanded="false" aria-controls="sw-settings-drawer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+              <button type="button" class="sw-icon-btn is-danger sw-adv-only" id="br-close-btn" title="End and wipe browser session" hidden>End</button>
             </div>
           </div>
         </div>
@@ -295,87 +290,135 @@
             <div class="sw-banners" id="sw-banners"></div>
 
             <div class="sw-viewport-scroll">
-              <div class="sw-empty-browser" id="br-idle-state">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><circle cx="7" cy="6.5" r="0.8"/><circle cx="10" cy="6.5" r="0.8"/></svg>
-                <h2>Isolated browser workspace</h2>
-                <p id="br-idle-note">Open a real website above. Sarthi inspects the active tab, compares reference tabs, matches only approved fields, and keeps you in manual control of passwords, OTPs, CAPTCHAs, and final submissions.</p>
-                <div class="sw-quick-links">
-                  <button type="button" class="sw-icon-btn is-primary" id="br-start-btn">Start browser session</button>
+              <!-- Beginner-friendly Browser Start Page (shown when no website is open) -->
+              <div class="sw-start-page" id="br-idle-state">
+                <div class="sw-start-hero">
+                  <h2 id="sw-start-title">Where would you like to go?</h2>
+                  <p id="br-idle-note">Open a website to read it or get help filling a form. You always review details and submit yourself.</p>
+                  <form class="sw-start-search" id="br-home-form">
+                    <label class="visually-hidden" for="br-home-url">Enter a website address</label>
+                    <input id="br-home-url" type="text" inputmode="url" placeholder="Enter a website address, e.g. scholarships.gov.in" autocomplete="off" />
+                    <button type="submit" class="sw-icon-btn is-primary" id="br-start-btn">Open website</button>
+                  </form>
+                  <p class="sw-start-err" id="br-unavailable" hidden></p>
                 </div>
-                <div class="sw-quick-links">
-                  <button type="button" class="sw-chip" data-open-browser="https://scholarships.gov.in/">NSP Scholarships</button>
-                  <button type="button" class="sw-chip" data-open-browser="https://pmkisan.gov.in/">PM-KISAN</button>
-                  <button type="button" class="sw-chip" data-open-browser="https://www.myscheme.gov.in/">myScheme</button>
+
+                <div class="sw-start-section" id="sw-recent-wrap" hidden>
+                  <div class="sw-start-sec-head">
+                    <h3 id="sw-recent-title">Recently visited</h3>
+                    <button type="button" class="sw-text-btn" id="sw-continue-btn" hidden>Continue recent website</button>
+                  </div>
+                  <div class="sw-start-chips" id="sw-recent-list"></div>
                 </div>
-                <p class="small" style="color:#7086a2" id="br-unavailable" hidden></p>
+
+                <div class="sw-start-section">
+                  <h3 id="sw-tasks-title">Popular tasks</h3>
+                  <div class="sw-task-grid" id="sw-task-grid">
+                    <button type="button" class="sw-task-btn" data-sw-task="scholarship">Apply for a scholarship</button>
+                    <button type="button" class="sw-task-btn" data-sw-task="scheme">Find a government scheme</button>
+                    <button type="button" class="sw-task-btn" data-sw-task="eligibility">Check eligibility</button>
+                    <button type="button" class="sw-task-btn" data-sw-task="fill">Fill an application</button>
+                    <button type="button" class="sw-task-btn" data-sw-task="service">Find an official service</button>
+                    <button type="button" class="sw-task-btn" data-sw-task="document">Understand a document</button>
+                    <button type="button" class="sw-task-btn" data-sw-task="track">Track an application</button>
+                  </div>
+                </div>
+
+                <div class="sw-start-section">
+                  <h3 id="sw-official-title">Official public services</h3>
+                  <div class="sw-start-chips" id="sw-official-links"></div>
+                  <p class="sw-start-note" id="sw-official-note">Always confirm current fees, eligibility, and deadlines on the official portal.</p>
+                </div>
               </div>
 
               <div id="br-viewport-wrap" hidden>
                 <div class="sw-frame-wrap" id="br-frame-wrap">
-                  <img id="br-img" alt="Live isolated Chromium viewport of active website" />
+                  <img id="br-img" alt="Live view of the open website" />
                 </div>
               </div>
             </div>
 
             <div class="sw-vp-footer">
-              <span id="br-status-line">Idle · Zero shared cookies across users · DNS-rebinding proxy active</span>
+              <span id="br-status-line" class="sw-status-caption">Ready · Open any supported website</span>
               <div class="sw-nav-group">
-                <button type="button" class="sw-chip" id="br-inspect-btn">Inspect form</button>
-                <button type="button" class="sw-chip" id="br-scroll-up">Up</button>
-                <button type="button" class="sw-chip" id="br-scroll-down">Down</button>
+                <button type="button" class="sw-chip" id="br-inspect-btn">Check form</button>
+                <button type="button" class="sw-chip" id="br-scroll-up" aria-label="Scroll page up">Up</button>
+                <button type="button" class="sw-chip" id="br-scroll-down" aria-label="Scroll page down">Down</button>
                 <button type="button" class="sw-chip" id="br-dl-toggle" hidden>Downloads (0)</button>
               </div>
             </div>
           </div>
 
-          <div class="sw-resizer" id="sarthi-resizer" role="separator" aria-orientation="vertical" aria-label="Resize browser and Sarthi panels" tabindex="0"></div>
+          <div class="sw-resizer" id="sarthi-resizer" role="separator" aria-orientation="vertical" aria-label="Resize website and Sarthi panels" tabindex="0"></div>
 
-          <!-- Right Operator Panel -->
-          <div class="sw-side-pane">
-            <div class="sw-subtabs" role="tablist" aria-label="Sarthi operator panels">
+          <!-- Right Operator Panel (desktop side pane / mobile collapsible bottom sheet) -->
+          <div class="sw-side-pane" id="sw-side-pane">
+            <!-- Mobile sheet header (visible only on <= 820px when sheet is expanded) -->
+            <div class="sw-mob-sheet-head" id="sw-mob-sheet-head">
+              <div class="sw-mob-tabs" role="tablist" aria-label="Sarthi assistant views">
+                <button type="button" class="sw-mob-tab" data-sw-mob="agent" role="tab" aria-selected="false">Sarthi</button>
+                <button type="button" class="sw-mob-tab" data-sw-mob="fields" role="tab" aria-selected="false">Fields</button>
+                <button type="button" class="sw-mob-tab" data-sw-mob="activity" role="tab" aria-selected="false">Status</button>
+                <button type="button" class="sw-mob-tab" data-sw-mob="reader" role="tab" aria-selected="false">Reader</button>
+              </div>
+              <button type="button" class="sw-icon-btn" id="sw-mob-close-btn" data-sw-mob="browser" aria-label="Back to website">Done</button>
+            </div>
+
+            <div class="sw-subtabs" role="tablist" aria-label="Sarthi panels">
               <button type="button" class="sw-subtab is-active" data-sarthi-sidetab="agent" role="tab" aria-selected="true">Sarthi</button>
-              <button type="button" class="sw-subtab" data-sarthi-sidetab="fields" role="tab" aria-selected="false">Fields <span class="sw-count-badge" id="sw-fields-count">0</span></button>
+              <button type="button" class="sw-subtab" data-sarthi-sidetab="fields" role="tab" aria-selected="false">Form <span class="sw-count-badge" id="sw-fields-count">0</span></button>
               <button type="button" class="sw-subtab" data-sarthi-sidetab="reader" role="tab" aria-selected="false">Doc reader</button>
             </div>
 
             <!-- 1. Agent Operator Pane -->
             <div id="sarthi-agent-pane" class="sw-pane-body">
+              <div class="sw-task-banner" id="sw-task-banner" hidden aria-live="polite">
+                <span class="sw-dot run" id="sw-task-banner-dot"></span>
+                <span class="sw-task-banner-text" id="sw-task-banner-text">Working on your request…</span>
+                <button type="button" class="sw-icon-btn is-danger" id="sw-task-banner-stop">Stop</button>
+              </div>
+
               <div id="sarthi-messages" class="sw-messages" aria-live="polite"></div>
 
               <div id="sarthi-attach-chip" class="sw-banner" hidden style="margin:0 8px 4px"></div>
 
-              <div class="sw-consents">
+              <!-- Advanced Mode shows inline permission checkboxes; Simple Mode keeps them tidily in Settings -->
+              <div class="sw-consents sw-adv-only">
                 <label class="sw-check"><input type="checkbox" id="sarthi-allow-profile" /> <span>Profile keys</span></label>
                 <label class="sw-check"><input type="checkbox" id="sarthi-allow-vault" /> <span>Vault metadata</span></label>
                 <label class="sw-check"><input type="checkbox" id="sarthi-ai-consent" /> <span>AI explain</span></label>
-                <button type="button" class="sw-text-btn" id="sarthi-retry" hidden>Retry</button>
+              </div>
+              <div class="sw-retry-bar" id="sw-retry-bar" hidden>
+                <button type="button" class="sw-text-btn" id="sarthi-retry">Try again</button>
               </div>
 
               <form class="sw-composer" id="sarthi-form">
                 <input type="file" id="sarthi-file-input" accept=".pdf,image/jpeg,image/png,image/webp" hidden />
-                <button type="button" class="sw-icon-btn" id="sarthi-attach-btn" title="Attach PDF or image locally" aria-label="Attach PDF or image">
+                <button type="button" class="sw-icon-btn" id="sarthi-attach-btn" title="Attach PDF or photo" aria-label="Attach PDF or photo">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                 </button>
-                <label class="visually-hidden" for="sarthi-input">Instruction for Sarthi</label>
-                <textarea id="sarthi-input" rows="2" maxlength="6000" placeholder="Tell Sarthi what to inspect, compare, or prepare on the active tab…"></textarea>
-                <button type="submit" class="sw-icon-btn is-primary" id="sarthi-send">Run</button>
+                <label class="visually-hidden" for="sarthi-input">Ask Sarthi</label>
+                <textarea id="sarthi-input" rows="2" maxlength="6000" placeholder="Ask Sarthi for help with this website…"></textarea>
+                <button type="submit" class="sw-icon-btn is-primary" id="sarthi-send">Ask</button>
                 <button type="button" class="sw-icon-btn is-danger" id="sarthi-stop" hidden>Stop</button>
               </form>
             </div>
 
-            <!-- 2. Field-Level Matching & Zero-Knowledge Vault Bridge Pane -->
+            <!-- 2. Form Filling & Zero-Knowledge Vault Bridge Pane -->
             <div id="sarthi-fields-pane" class="sw-pane-body" hidden>
               <div class="sw-fields-scroll" id="sw-fields-scroll">
                 <div id="sw-vault-bridge-host"></div>
                 <div class="sw-fields-toolbar">
-                  <span class="small" style="color:#9db2cb" id="sw-fields-meta">Inspect a page to analyze its form fields.</span>
-                  <div class="sw-nav-group">
-                    <button type="button" class="sw-chip" id="sw-approve-safe-btn" disabled>Approve safe</button>
-                    <button type="button" class="sw-icon-btn is-teal" id="sw-fill-approved-btn" disabled>Fill approved</button>
+                  <span class="small sw-sub-text" id="sw-fields-meta">Open a form and choose Check form to review its fields.</span>
+                  <div class="sw-nav-group sw-wrap-group">
+                    <button type="button" class="sw-chip" id="sw-review-all-btn" hidden>Review all</button>
+                    <button type="button" class="sw-chip" id="sw-approve-safe-btn" disabled>Approve safe fields</button>
+                    <button type="button" class="sw-icon-btn is-teal" id="sw-fill-approved-btn" disabled>Fill approved fields</button>
                   </div>
                 </div>
+                <div id="sw-field-groups" class="sw-field-groups"></div>
                 <div class="sw-field-table-wrap" id="sw-field-table-wrap">
-                  <p class="small" style="padding:16px;color:#7086a2">No form inspected yet. Open a website tab and click Inspect form or ask Sarthi to inspect it.</p>
+                  <p class="small sw-muted-pad">No form checked yet. Open a website tab and choose Check form or ask Sarthi.</p>
                 </div>
                 <div id="sw-downloads-host" hidden></div>
               </div>
@@ -421,33 +464,99 @@
           </div>
         </div>
 
-        <!-- Expandable Live Execution Timeline Strip -->
+        <!-- Expandable Live Status Bar (desktop footer; mobile acts as compact collapsible Sarthi trigger bar!) -->
         <div class="sw-activity" id="sw-activity">
           <div class="sw-activity-bar">
             <div class="sw-activity-summary" id="sw-activity-summary">
               <span class="sw-dot" id="sw-activity-dot"></span>
               <strong id="sw-activity-state">Ready</strong>
-              <span id="sw-activity-detail">Open a website or send an instruction to Sarthi</span>
+              <span id="sw-activity-detail">Open a website or ask Sarthi what you need.</span>
             </div>
             <div class="sw-activity-actions">
               <button type="button" class="sw-icon-btn is-danger" id="sw-activity-stop" hidden>Stop</button>
-              <button type="button" class="sw-chip" id="sw-activity-toggle" aria-expanded="false" aria-controls="sw-activity-body">Activity (0)</button>
+              <button type="button" class="sw-chip" id="sw-activity-toggle" aria-expanded="false" aria-controls="sw-activity-body">Status</button>
             </div>
           </div>
           <div class="sw-activity-body" id="sw-activity-body" hidden>
-            <p class="small" style="color:#7086a2">No execution events yet. Every event shown here comes from an actual backend browser or permission action.</p>
+            <p class="small sw-muted-text">No updates yet. Actions appear here as they happen.</p>
           </div>
         </div>
 
+        <!-- Mobile Collapsible Bottom Prompt Bar (visible <= 820px when viewing the browser!) -->
+        <div class="sw-mob-dock" id="sw-mob-dock" aria-label="Quick Sarthi controls">
+          <button type="button" class="sw-mob-ask-pill" data-sw-mob="agent" id="sw-mob-ask-btn">
+            <span class="sw-dot" id="sw-mob-dot"></span>
+            <span id="sw-mob-ask-label">Ask Sarthi…</span>
+          </button>
+          <button type="button" class="sw-icon-btn" data-sw-mob="fields" id="sw-mob-fields-btn" aria-label="Review form fields">
+            Form <span class="sw-count-badge" id="sw-mob-fields-count">0</span>
+          </button>
+          <button type="button" class="sw-icon-btn is-danger" id="sw-mob-stop-btn" hidden>Stop</button>
+        </div>
+
         <!-- Slide-over Saved Conversation History Drawer -->
-        <aside class="sw-history-drawer" id="sw-history-drawer" aria-label="Saved conversations" hidden>
+        <aside class="sw-history-drawer" id="sw-history-drawer" aria-label="Saved chats" hidden>
           <div class="sw-history-head">
             <h3>Saved chats</h3>
-            <button type="button" class="sw-icon-btn" id="sw-history-close" aria-label="Close history">×</button>
+            <button type="button" class="sw-icon-btn" id="sw-history-close" aria-label="Close saved chats">×</button>
           </div>
-          <button type="button" class="sw-icon-btn is-primary full-w" id="sarthi-new-btn">New conversation</button>
+          <button type="button" class="sw-icon-btn is-primary full-w" id="sarthi-new-btn">New chat</button>
           <div id="sarthi-conv-list" class="sw-conv-list"></div>
         </aside>
+
+        <!-- Slide-over Workspace Settings Drawer (Simple/Advanced Mode + Permissions + Perf Metrics) -->
+        <aside class="sw-settings-drawer" id="sw-settings-drawer" role="dialog" aria-modal="false" aria-labelledby="sw-settings-title" hidden>
+          <div class="sw-history-head">
+            <h3 id="sw-settings-title">Workspace settings</h3>
+            <button type="button" class="sw-icon-btn" id="sw-settings-close" aria-label="Close settings">×</button>
+          </div>
+          <div class="sw-setting-block">
+            <p class="sw-setting-label" id="sw-mode-label">Display mode</p>
+            <div class="sw-mode-switch" role="radiogroup" aria-labelledby="sw-mode-label">
+              <button type="button" class="sw-mode-opt is-active" data-sw-mode="simple" role="radio" aria-checked="true">
+                <strong>Simple Mode</strong>
+                <span>Plain language with fewer technical details.</span>
+              </button>
+              <button type="button" class="sw-mode-opt" data-sw-mode="advanced" role="radio" aria-checked="false">
+                <strong>Advanced Mode</strong>
+                <span>Technical details, field table, logs, and timings.</span>
+              </button>
+            </div>
+          </div>
+          <div class="sw-setting-block">
+            <p class="sw-setting-label" id="sw-perm-label">What Sarthi may check</p>
+            <label class="sw-check"><input type="checkbox" id="sw-set-profile" /> <span>Use my unlocked profile details</span></label>
+            <label class="sw-check"><input type="checkbox" id="sw-set-vault" /> <span>Check which document types I may need</span></label>
+            <label class="sw-check"><input type="checkbox" id="sw-set-ai" /> <span>Use AI to explain websites (optional)</span></label>
+          </div>
+          <div class="sw-setting-block sw-adv-only" id="sw-perf-block">
+            <p class="sw-setting-label">Performance metrics</p>
+            <dl class="sw-perf-grid" id="sw-perf-metrics">
+              <div><dt>Last browser op</dt><dd id="sw-pm-op">—</dd></div>
+              <div><dt>Last task</dt><dd id="sw-pm-task">—</dd></div>
+              <div><dt>Open tabs</dt><dd id="sw-pm-tabs">0</dd></div>
+              <div><dt>Session</dt><dd id="sw-pm-sess">idle</dd></div>
+            </dl>
+          </div>
+          <button type="button" class="sw-icon-btn full-w" id="sw-settings-help-btn">Show quick guide</button>
+        </aside>
+
+        <!-- First-Time 5-Step Onboarding Card (non-blocking inside workspace, skippable) -->
+        <div class="sw-onboarding-backdrop" id="sw-onboarding" role="dialog" aria-modal="true" aria-labelledby="sw-onb-title" hidden>
+          <div class="sw-onboarding-card">
+            <div class="sw-onb-head">
+              <span class="sw-pill verified" id="sw-onb-kicker">Quick guide · 1 / 5</span>
+              <button type="button" class="sw-text-btn" id="sw-onb-skip">Skip</button>
+            </div>
+            <h2 id="sw-onb-title">Open a website</h2>
+            <p id="sw-onb-body">You can browse any supported website here.</p>
+            <div class="sw-onb-dots" id="sw-onb-dots" aria-hidden="true"></div>
+            <div class="sw-onb-actions">
+              <button type="button" class="sw-icon-btn" id="sw-onb-back" disabled>Back</button>
+              <button type="button" class="sw-icon-btn is-primary" id="sw-onb-next">Next</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

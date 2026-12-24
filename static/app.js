@@ -3,7 +3,7 @@
 
 import { initAdminUI, refreshAdminOverview } from "./admin.js";
 import { escHtml, safeUrl } from "./safe_md.js";
-import { initSarthi, openUrlInBrowser, setSarthiUser, switchSarthiSideTab } from "./sarthi.js";
+import { initSarthi, onSarthiLanguageChange, openUrlInBrowser, refreshSarthiCatalogLinks, setSarthiUser, switchSarthiSideTab } from "./sarthi.js";
 import { getZkDocStats, initZkVault, refreshZkVault } from "./vault_zk.js";
 
 const $ = (id) => document.getElementById(id);
@@ -267,6 +267,7 @@ function applyI18n() {
   if ($("save-toggle-text")) {
     $("save-toggle-text").textContent = `Keep encrypted copy in Vault (auto-deletes after ${state.retentionDays} days by default)`;
   }
+  onSarthiLanguageChange(state.lang);
 }
 
 /* ============================== helpers ============================== */
@@ -505,8 +506,11 @@ function setUser(user) {
 
 async function loadMe() {
   try {
-    const user = await api("/api/auth/me");
-    setUser(user);
+    const mePromise = window.__samajhMePromise || (window.__samajhMePromise = fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null));
+    const user = await mePromise;
+    setUser(user && user.id ? user : null);
   } catch {
     setUser(null);
   }
@@ -1395,6 +1399,7 @@ async function loadCatalogs() {
     if ($("privacy-list") && pData.notes) {
       $("privacy-list").innerHTML = pData.notes.map((n) => `<li>${esc(n)}</li>`).join("");
     }
+    refreshSarthiCatalogLinks();
   } catch { /* ignore */ }
 }
 
@@ -1402,20 +1407,6 @@ async function loadCatalogs() {
 
 async function boot() {
   applyComfort();
-  try {
-    const health = await api("/api/health");
-    if (health.langs) state.langs = health.langs;
-    if (health.roles) state.roles = health.roles;
-    if (health.retention_days) state.retentionDays = health.retention_days;
-    if ($("footer-model")) {
-      $("footer-model").textContent = health.ai_configured
-        ? `AI ready (${health.model})`
-        : "AI offline — add API key in Admin console";
-    }
-  } catch { /* defaults stand */ }
-
-  populateSelects();
-  applyI18n();
   initAdminUI();
   initZkVault({
     api,
@@ -1436,9 +1427,29 @@ async function boot() {
     speak,
     openAuth,
     getVaultDocs: () => state.vaultDocs,
+    getCatalogItems: () => [...(state.schemesList || []), ...(state.formsList || [])],
+    openExplore: () => selectTab("explore"),
+    openDashboard: () => selectTab("dashboard"),
   });
 
-  await Promise.all([loadCatalogs(), loadMe()]);
+  // Fire health, catalogs, and single shared /api/auth/me in parallel (eliminates boot waterfall!).
+  const healthPromise = api("/api/health").then((health) => {
+    if (health.langs) state.langs = health.langs;
+    if (health.roles) state.roles = health.roles;
+    if (health.retention_days) state.retentionDays = health.retention_days;
+    if ($("footer-model")) {
+      $("footer-model").textContent = health.ai_configured
+        ? `AI ready (${health.model})`
+        : "AI offline — add API key in Admin console";
+    }
+    populateSelects();
+    applyI18n();
+  }).catch(() => {
+    populateSelects();
+    applyI18n();
+  });
+
+  await Promise.all([healthPromise, loadCatalogs(), loadMe()]);
 
   // Register PWA service worker safely
   if ("serviceWorker" in navigator) {

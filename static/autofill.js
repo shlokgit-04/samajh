@@ -503,3 +503,23 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
+
+/* Clean read-only exports for Sarthi Workspace (in-memory only, zero passphrase exposure). */
+export function getUnlockedProfileSnapshot() {
+  if (!passphrase || !profile) return null;
+  const out = {};
+  for (const f of PROFILE_FIELDS) {
+    const val = String(draftValues[f.id] ?? profile[f.id] ?? "").trim();
+    if (val) out[f.id] = val;
+  }
+  if (!out.address) {
+    const parts = [out.house, out.street, out.landmark, out.area_locality, out.city, out.district, out.state].filter(Boolean);
+    if (parts.length) out.address = parts.join(", ");
+  }
+  return out;
+}
+
+export function getUnlockedProfileKeys() {
+  const snap = getUnlockedProfileSnapshot();
+  return snap ? Object.keys(snap) : [];
+}

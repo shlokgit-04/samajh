@@ -1207,3 +1207,111 @@ export function initZkVault(deps) {
   // Initial public catalogue load
   loadZkCatalogue();
 }
+
+/* ==================== Sarthi Zero-Knowledge Vault Bridge Exports ====================
+ * Reuses the EXACT existing keyring, AES-256-GCM crypto, and Access Gateway routes.
+ * Exposes field key NAMES only until the user approves an origin-pinned single-use grant.
+ * Never exposes VMK, DEKs, passphrases, or file blobs. */
+
+export function getZkBridgeStatus() {
+  const user = currentUser();
+  if (!user) return { signedIn: false, configured: false, unlocked: false, docs: [] };
+  const unlocked = Boolean(zk.vmkKey && zk.keyring);
+  const docs = unlocked
+    ? zk.docs.map((d) => {
+        const meta = zk.decMeta.get(d.doc_uuid) || {};
+        const ct = findCatalogueType(d.document_type_id);
+        const schemaKeys = (ct?.fields || []).map((f) => f.key);
+        const cachedKeys = zk.decFields.has(d.doc_uuid)
+          ? Object.keys(zk.decFields.get(d.doc_uuid) || {}).filter((k) => zk.decFields.get(d.doc_uuid)[k])
+          : schemaKeys;
+        return {
+          doc_uuid: d.doc_uuid,
+          document_type_id: d.document_type_id,
+          label: meta.label || (ct ? ct.canonical_name : d.document_type_id),
+          field_keys: cachedKeys,
+          expires_at: d.expires_at,
+          expiry_status: computeExpiryStatus(d.expires_at),
+          is_custom: Boolean(d.is_custom),
+        };
+      })
+    : [];
+  return { signedIn: true, configured: Boolean(zk.keyring), unlocked, docs };
+}
+
+export async function issueZkBridgeGrant({
+  docUuid,
+  destinationOrigin,
+  requestedFields,
+  userApproved = false,
+  ttlSeconds = 120,
+}) {
+  if (!userApproved) throw new Error("Explicit user approval is required before issuing a Vault Bridge grant.");
+  const user = currentUser();
+  if (!user || !zk.vmkKey || !zk.keyring) {
+    throw new Error("Unlock your Zero-Knowledge Vault in the Vault tab first.");
+  }
+  const cleanFields = (requestedFields || [])
+    .map((f) => String(f || "").trim())
+    .filter((f) => f && !f.includes("*"));
+  if (!cleanFields.length) throw new Error("Select at least one specific field to share.");
+
+  return apiJson("/api/zk-vault/gateway/grants", {
+    method: "POST",
+    body: {
+      doc_uuid: docUuid,
+      purpose: "autofill",
+      scopes: ["selected_fields", "autofill_transfer"],
+      requested_fields: cleanFields,
+      destination_origin: destinationOrigin,
+      ttl_seconds: Math.min(300, Math.max(15, Number(ttlSeconds) || 120)),
+      user_approved: true,
+    },
+  });
+}
+
+export async function redeemZkBridgeGrant({ grant, destinationOrigin }) {
+  const user = currentUser();
+  if (!user || !zk.vmkKey || !zk.keyring) {
+    throw new Error("Vault is locked. Unlock your Vault before redeeming the grant.");
+  }
+  const redeemed = await apiJson("/api/zk-vault/gateway/redeem", {
+    method: "POST",
+    body: {
+      grant_jti: grant.grant_jti,
+      destination_origin: destinationOrigin,
+      scope: "autofill_transfer",
+    },
+  });
+  // Decrypt ONLY in browser RAM and immediately project strictly approved fields.
+  const allFields = await decryptDocumentFields(user.id, zk.vmkKey, redeemed.document);
+  const approvedFields = {};
+  for (const key of redeemed.approved_fields || []) {
+    if (Object.prototype.hasOwnProperty.call(allFields, key) && allFields[key] !== undefined && allFields[key] !== "") {
+      approvedFields[key] = String(allFields[key]);
+    }
+  }
+  const envelope = buildTransferEnvelope({
+    userId: user.id,
+    keyring: zk.keyring,
+    grant,
+    redeemedDoc: redeemed.document,
+    serverOrigin: window.location.origin,
+  });
+  refreshZkAudit();
+  return {
+    grant_jti: grant.grant_jti,
+    doc_uuid: redeemed.document.doc_uuid,
+    destination_origin: redeemed.destination_origin,
+    approved_fields: approvedFields,
+    expires_at: grant.expires_at,
+    envelope_json: JSON.stringify(envelope),
+  };
+}
+
+export async function revokeZkBridgeGrant(grantJti) {
+  if (!grantJti) return false;
+  await apiJson(`/api/zk-vault/gateway/grants/${encodeURIComponent(grantJti)}/revoke`, { method: "POST" });
+  refreshZkAudit();
+  return true;
+}

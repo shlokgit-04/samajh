@@ -331,7 +331,11 @@ def test_full_sarthi_multi_tab_scholarship_e2e_and_ui_screenshots(tmp_path):
             page.wait_for_selector("#tab-sarthi")
             page.click("#tab-sarthi")
             page.wait_for_selector("#sarthi-shell")
-            page.wait_for_timeout(400)
+            page.wait_for_timeout(300)
+            # Dismiss first-time onboarding if shown
+            if page.locator("#sw-onb-skip").is_visible():
+                page.click("#sw-onb-skip")
+                page.wait_for_timeout(150)
 
             # Assert zero horizontal overflow on desktop
             desk_overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
@@ -350,6 +354,8 @@ def test_full_sarthi_multi_tab_scholarship_e2e_and_ui_screenshots(tmp_path):
             page.wait_for_selector("#tab-sarthi")
             page.click("#tab-sarthi")
             page.wait_for_selector("#br-url")
+            if page.locator("#sw-onb-skip").is_visible():
+                page.click("#sw-onb-skip")
             page.fill("#br-url", f"{base_url}/portal/scholarship.html")
             page.click("#br-go-btn")
             page.wait_for_selector("#br-viewport-wrap:not([hidden])", timeout=15000)
@@ -365,26 +371,39 @@ def test_full_sarthi_multi_tab_scholarship_e2e_and_ui_screenshots(tmp_path):
             page.wait_for_timeout(400)
             page.fill("#sarthi-input", "Compare the scholarship form with the guidelines tab and check income certificate.")
             page.click("#sarthi-send")
-            page.wait_for_selector("#sw-field-table-wrap table", timeout=15000)
+            # Default is Simple Mode -> grouped sections!
+            page.wait_for_selector("#sw-field-groups .sw-fgroup", timeout=15000)
             page.click("#sw-activity-toggle")
-            # Wait for toast fade so screenshots show clean activity drawer.
-            page.wait_for_timeout(1200)
+            page.wait_for_timeout(800)
             page.screenshot(path=str(artifact_scratch / "sarthi_desktop_active.png"), full_page=False)
 
-            # Switch to Agent tab and screenshot clean multi-tab report too
+            # Toggle Advanced Mode in Settings -> confirm 4-column table renders cleanly too!
+            page.click("#sw-settings-btn")
+            page.wait_for_selector('[data-sw-mode="advanced"]')
+            page.click('[data-sw-mode="advanced"]')
+            page.wait_for_selector("#sw-field-table-wrap table", timeout=5000)
+            page.click("#sw-settings-close")
+            page.wait_for_timeout(200)
+            page.screenshot(path=str(artifact_scratch / "sarthi_desktop_advanced_fields.png"), full_page=False)
+
+            # Switch back to Simple Mode & Agent tab for clean beginner report screenshot
+            page.click("#sw-settings-btn")
+            page.click('[data-sw-mode="simple"]')
+            page.click("#sw-settings-close")
             page.click('[data-sarthi-sidetab="agent"]')
             page.wait_for_timeout(200)
             page.screenshot(path=str(artifact_scratch / "sarthi_desktop_agent.png"), full_page=False)
 
             # Mobile 390x844 check + zero overflow
             page.set_viewport_size({"width": 390, "height": 844})
-            page.click('[data-sw-mob="browser"]')
+            if page.locator("#sw-mob-close-btn").is_visible():
+                page.click("#sw-mob-close-btn")
             page.wait_for_timeout(250)
             mob_overflow = page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth + 1")
             assert not mob_overflow, "Mobile horizontal overflow detected!"
             page.screenshot(path=str(artifact_scratch / "sarthi_mobile_browser.png"), full_page=False)
 
-            page.click('[data-sw-mob="fields"]')
+            page.click("#sw-mob-fields-btn")
             page.wait_for_timeout(200)
             page.screenshot(path=str(artifact_scratch / "sarthi_mobile_fields.png"), full_page=False)
             browser.close()

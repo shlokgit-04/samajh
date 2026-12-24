@@ -46,3 +46,28 @@ POST /api/sarthi/agent/tasks/stream (SSE)
 
 - **With embedded Chromium (`BROWSER_ENABLED=1`):** Build with `docker build --build-arg INSTALL_PLAYWRIGHT=1 -t samajh .` (1 GB+ RAM recommended; Python package `playwright` + Chromium binary).
 - **Free-tier 512 MB hosts (e.g. Render free plan):** Keep `BROWSER_ENABLED=0` and `INSTALL_PLAYWRIGHT=0`; Sarthi honestly reports browser unavailability while chat, form guidance, Explore, Tracker, Vault, and the MV3 Extension Bridge continue working.
+
+## Phase 9 — Performance Optimisations & Beginner-First UX
+
+### Display Modes
+- **Simple Mode (default):** Plain-language citizen interface (`static/sarthi_copy.js`, EN + HI + MR starter dictionaries). Hides DOM/grant/session/SSRF jargon, shows the redesigned **Browser Start Page** (verified `.gov.in`/`.nic.in` links from `/api/schemes` & `/api/forms`, safe query-stripped recent sites, 7 popular task shortcuts), **5-step first-time onboarding** (Skip + `?` quick guide), **grouped Form Review** (*Ready to fill*, *Needs your permission*, *Needs your answer*, *Not supported*), 3-part beginner error explanations, and a **collapsible mobile bottom dock** (`Ask Sarthi…` + `Form N` + `Stop`) tested at `360×800`, `390×844`, and `430×932`.
+- **Advanced Mode (Settings drawer):** Restores full 4-column `Fields` table, MV3 Extension Envelope copy, tab/session IDs, `Manual` takeover, `End` session kill switch, raw activity timeline with `stage_ms` timings, and live performance metrics. Persisted in `localStorage` (`samajh_sarthi_mode`).
+
+### Performance Optimisations (Zero Security Weakening)
+- **Streaming-safe GZip middleware** (`app/main.py`): compresses HTML/CSS/JS/JSON >= 512 B while bypassing `/stream` and `text/event-stream` so SSE events stream unbuffered.
+- **Pre-compiled regex matcher** (`app/form_matcher.py`): compiles all synonym word-boundary regexes once at import (`57.91 ms` → `14.07 ms` for 32 fields, **4.1× faster**).
+- **Fast DOM signature probe & batched verify** (`app/browser_service.py`): `_FAST_SIG_JS` avoids full 150-node `getComputedStyle` walks on unchanged tabs (`14.2 ms` → `8.3 ms`), `scroll()` skips DOM re-inspection, `fill_batch()` verifies booleans in one JS evaluation (`265.3 ms` → `196.4 ms`), and screenshots use JPEG `quality=58` (`animations="disabled"`).
+- **SQLite indexes & WAL tuning** (`app/store.py`): `PRAGMA synchronous=NORMAL`, `temp_store=MEMORY`, `cache_size=-8000`, composite indexes `idx_msg_conv_user_id`, `idx_zk_docs_owner_created`, `idx_profiles_user_updated` (eliminated all `TEMP B-TREE` sorts), read-only `_lock` for profile SELECTs, and cached `list_document_types()`.
+- **Frontend boot & streaming** (`static/app.js`, `static/autofill.js`, `static/sarthi.js`): parallelized `/api/health`, deduplicated `GET /api/auth/me` (`2` → `1` call), added `patchStreamingMessage()` to eliminate full chat rebuilds on SSE deltas, and fixed live viewport click coordinate scaling.
+- **Service Worker (`static/sw.js`):** bumped to `samajh-shell-v7` including `/sarthi_copy.js`.
+
+### Measured Before / After (Windows dev machine, isolated synthetic portal)
+- Wire transfer (`Content-Length`): `644,380 B` → **`297,888 B`** (−53.8%)
+- Desktop load (`1440×900`): DCL `2248.4 ms` → **`654.2 ms`**; Load `2778.3 ms` → **`1255.3 ms`**
+- Field matching (32 fields): `57.91 ms` → **`14.07 ms`**
+- Fill + live verify (9 fields): `265.3 ms` → **`196.4 ms`**
+- Agent SSE task total (16 events): `90.4 ms` → **`27.8 ms`**
+- Cached DOM inspection: `14.2 ms` → **`8.3 ms`**
+- Screenshot JPEG base64: `77,392 B` → **`69,888 B`**
+- SQLite `list_doc_types`: `0.408 ms` → **`0.037 ms`**
+- Python RSS (with isolated Chromium): `307.8 MB` → **`306.3 MB`**

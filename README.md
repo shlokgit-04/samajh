@@ -13,7 +13,29 @@ Independent citizen assistance platform focused on **Regulation, Governance and 
 3. **Sarthi** — Beginner-first **agentic multi-tab browser workspace** defaulting to **Simple Mode** (plain language, 5-step onboarding, Start Page with verified official portal links, grouped form approval sections, EN/HI/MR starter copy, and collapsible mobile dock at `360–430 px`) with a **Settings toggle for Advanced Mode** (full 4-column table, session IDs, manual takeover, MV3 envelope copy, raw activity log, and live latency metrics). Powered by isolated per-user Playwright Chromium behind a socket-level DNS-rebinding SSRF proxy (`app/ssrf_proxy.py`), pre-compiled multi-signal form matcher (`app/form_matcher.py`), deterministic permission engine (`app/agent_permissions.py`), SSE execution timeline with instant Stop (`app/sarthi_executor.py`), and streaming-safe GZip compression. See [`docs/sarthi-architecture.md`](docs/sarthi-architecture.md).
 4. **Vault** — Encrypted storage for PDF, JPG, PNG, and WebP (magic-byte validated, decompression-bomb protected), categories, search & expiry filters, authenticated preview & download, editable extracted metadata, user-controlled retention, audit log, **Smart Document Matcher**, and **End-to-End Encrypted Auto-fill Profile** (AES-256-GCM / PBKDF2-SHA256 in the browser).
 
-Profile, privacy settings, data export, account deletion, and the **Admin API-Key Console** (visible only to admins) live behind the header Profile icon.
+- **Admin API-Key Console** (strictly gated behind **3-factor authorization**: verified email + `ADMIN_EMAILS` server env var + fresh 6-digit Admin Step-Up Email OTP; newly added keys are encrypted, masked, write-only, and **private/unshared by default** until explicitly shared)
+- **Built-in System Health, Diagnostics & Update Discovery** (`static/diagnostics.js`, `static/updates.js`, `/api/system/*`) with redacted JSON report export and active-task update pausing.
+
+Profile, privacy settings, diagnostics, updates, data export, account deletion, and the **Admin API-Key Console** live behind the header Profile icon.
+
+---
+
+## Multi-Platform Apps & Downloads (`v2.0.0`)
+
+- **Download Page:** Open [`/download.html`](static/download.html) to auto-detect your device and download verified builds directly from official GitHub Releases with `SHA256SUMS.txt` integrity verification.
+- **Windows x64 & Linux Desktop (`desktop/`):** Electron + PyInstaller standalone apps with `electron-updater` (pauses during active Sarthi tasks, lets users postpone, never overwrites user data).
+- **Android (`mobile/`):** Capacitor (`com.samajh.app`, `Samajh`) with a restricted HTTPS-only native bridge (`SarthiBridgePlugin.java` — never exposes Vault keys or arbitrary Android APIs). CI builds signed APK + AAB when `ANDROID_KEYSTORE_*` secrets are configured, or clearly labeled CI debug-verification APKs otherwise.
+- **iOS (`mobile/`, `docs/ios-readiness.md`):** Configuration and WKWebView readiness workflow prepared; signed IPA/TestFlight requires an Apple Developer account and signing certificates.
+
+---
+
+## Documentation Index
+
+- [`docs/product-audit.md`](docs/product-audit.md) — Full feature & component inventory
+- [`docs/cleanup-report.md`](docs/cleanup-report.md) — Codebase cleanup & centralization report
+- [`docs/auth-setup.md`](docs/auth-setup.md) — Google OAuth, Resend/SMTP OTP, `ADMIN_EMAILS`, and Android signing setup
+- [`docs/ios-readiness.md`](docs/ios-readiness.md) — Honest iOS WKWebView & Apple signing status
+- [`docs/sarthi-architecture.md`](docs/sarthi-architecture.md) — Agentic multi-tab browser & security architecture
 
 ---
 
@@ -92,7 +114,11 @@ node tests/zk_crypto_and_perf.mjs
 | `TRUST_PROXY_HEADERS` | `0` | Set `1` only behind a trusted reverse proxy (e.g., Render/Nginx) |
 | `ALLOWED_ORIGINS` | `""` | Optional comma-separated extra trusted origins for CSRF checks |
 | `ADMIN_BOOTSTRAP_TOKEN` | `""` | Optional one-time secret for `POST /api/auth/admin-bootstrap` (recommended over unverified `ADMIN_EMAILS`) |
-| `ADMIN_EMAILS` | `""` | Optional comma-separated admin emails (use carefully — prefer bootstrap token) |
+| `ADMIN_EMAILS` | `""` | Comma-separated authorised admin emails (server-side only; requires verified email + fresh Admin Step-Up Email OTP) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | `""` | Optional Google OAuth 2.0 / OIDC login (PKCE S256 + `state` + `nonce` + RS256 JWKS verification) |
+| `RESEND_API_KEY` / `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `EMAIL_FROM` | `""` | Optional email delivery provider for Email Verification OTP, Login OTP, and Admin Step-Up OTP |
+| `OTP_TTL_SECONDS` / `ADMIN_OTP_TTL_SECONDS` | `600` / `3600` | Email OTP validity and Admin step-up session duration |
+| `SAMAJH_VERSION` / `SAMAJH_UPDATE_REPO` / `SAMAJH_UPDATE_CHANNEL` | `2.0.0` / `shlokgit-04/samajh` / `stable` | Release version, GitHub Releases repository, and update channel (`stable` or `beta`) |
 | `GEMINI_API_KEYS` | `""` | Optional comma-separated Gemini API keys (env fallback alongside Admin UI keys) |
 | `OPENROUTER_API_KEYS` | `""` | Optional comma-separated OpenRouter keys |
 | `GEMMA_MODEL` | `gemma-4-31b-it` | Default Gemini/Gemma primary model |

@@ -19,6 +19,12 @@ def _b64(n: int = 48) -> str:
     return base64.b64encode(secrets.token_bytes(n)).decode("ascii")
 
 
+def _b64_cipher(n: int = 48) -> str:
+    # Prefix with 0xAA so random synthetic bytes never collide with plaintext magic checks
+    # (e.g. 0x7B '{' on ~1/256 runs).
+    return base64.b64encode(b"\xaa" + secrets.token_bytes(max(1, n - 1))).decode("ascii")
+
+
 def _sample_keyring(key_version: int = 1, kdf_iterations: int = 600_000) -> dict:
     return {
         "key_version": key_version,
@@ -39,13 +45,13 @@ def _sample_doc(doc_type_id: str = "income-certificate", is_custom: bool = False
         "doc_uuid": str(uuid.uuid4()),
         "document_type_id": doc_type_id,
         "is_custom": is_custom,
-        "encrypted_file_blob": _b64(256),
+        "encrypted_file_blob": _b64_cipher(256),
         "file_iv": _b64(12),
-        "encrypted_structured_fields": _b64(96),
+        "encrypted_structured_fields": _b64_cipher(96),
         "fields_iv": _b64(12),
-        "encrypted_meta_blob": _b64(80),
+        "encrypted_meta_blob": _b64_cipher(80),
         "meta_iv": _b64(12),
-        "encrypted_key_envelope": _b64(48),
+        "encrypted_key_envelope": _b64_cipher(48),
         "key_iv": _b64(12),
         "encryption_version": "zk-aes256gcm-v2",
         "key_version": key_version,

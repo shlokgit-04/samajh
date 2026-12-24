@@ -48,9 +48,10 @@ jobs:
           pip install -r requirements.txt pyinstaller
           pyinstaller --noconfirm --clean \
             --name samajh-backend \
+            --paths . \
             --distpath desktop/backend-dist \
             --workpath desktop/build-py \
-            --specpath desktop/build-py \
+            --specpath . \
             --add-data "static${{ matrix.py_sep }}static" \
             --add-data "data${{ matrix.py_sep }}data" \
             --hidden-import uvicorn.logging \

@@ -37,10 +37,7 @@ async def lifespan(app):
     bm = getattr(app.state, "browser_manager", None)
     if bm is not None:
         try:
-            with bm._lock:
-                sids = list(bm._sessions.keys())
-            for sid in sids:
-                bm._close_internal(sid)
+            bm.shutdown()
         except Exception:  # noqa: BLE001
             pass
 

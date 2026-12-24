@@ -943,7 +943,10 @@ function renderFieldsPane() {
       </div>`).join("");
 
     if (sarthi.vaultSuggestions.length && sarthi.origin) {
-      const sug = sarthi.vaultSuggestions[0];
+      // Let user switch cleanly across all suggested Vault document schemas (default to certificate doc if present).
+      const preferredIdx = sarthi.vaultSuggestions.findIndex((s) => s.document_type_id.includes("certificate"));
+      const sug = sarthi.vaultSuggestions[preferredIdx >= 0 ? preferredIdx : 0];
+      const allReqSummary = sarthi.vaultSuggestions.map((s) => s.document_name).slice(0, 4).join(", ");
       const matchingDocs = zkStatus.docs.filter((d) => d.document_type_id === sug.document_type_id);
       const allDocs = matchingDocs.length ? matchingDocs : zkStatus.docs;
       const docOptions = allDocs.map((d) => `<option value="${escHtml(d.doc_uuid)}">${escHtml(d.label)}</option>`).join("");
@@ -953,7 +956,7 @@ function renderFieldsPane() {
       bridgeHost.innerHTML = `
         <div class="sw-bridge-card">
           <h3>Zero-Knowledge Vault Bridge consent</h3>
-          <p>Your <strong>${escHtml(sug.document_name)}</strong> may contain requested information. Share only the selected fields with <code>${escHtml(sarthi.origin)}</code>? AI consent and Vault consent remain separate.</p>
+          <p>Your <strong>${escHtml(sug.document_name)}</strong>${sarthi.vaultSuggestions.length > 1 ? ` (+${sarthi.vaultSuggestions.length - 1} other doc types: ${escHtml(allReqSummary)})` : ""} may contain requested fields. Share selected fields only with <code>${escHtml(sarthi.origin)}</code>? AI consent remains separate.</p>
           ${!zkStatus.signedIn
             ? '<p class="small">Sign in and unlock your Zero-Knowledge Vault to use document fields.</p>'
             : !zkStatus.unlocked
@@ -1026,40 +1029,50 @@ function renderFieldsPane() {
       <thead>
         <tr>
           <th>Field</th>
-          <th>Value / Edit</th>
-          <th>Source</th>
+          <th>Value</th>
           <th>Status</th>
-          <th>Action</th>
+          <th>Fill</th>
         </tr>
       </thead>
       <tbody>
         ${rows.map((r) => {
           const fillRes = sarthi.fillResults.get(r.ref);
+          const shortStatus = {
+            vault_approval_needed: "Vault req",
+            approval_required: "Approve",
+            filled_verified: "Verified",
+            filled_unverified: "Check",
+            ask_user: "Ask user",
+            missing: "Missing",
+            blocked: "Blocked",
+            ready: "Ready",
+          };
           const statusCls = fillRes
             ? (fillRes.status === "filled_verified" ? "verified" : (fillRes.status === "blocked" ? "blocked" : "approval"))
             : (r.hard_blocked ? "blocked" : r.resolvedStatus === "ready" ? "ready" : (r.resolvedStatus === "missing" || r.resolvedStatus === "ask_user" ? "missing" : "approval"));
-          const statusLabel = fillRes
-            ? fillRes.status.replace(/_/g, " ")
-            : (r.hard_blocked ? "Blocked" : r.resolvedStatus.replace(/_/g, " "));
+          const rawSt = fillRes ? fillRes.status : (r.hard_blocked ? "blocked" : r.resolvedStatus);
+          const statusLabel = shortStatus[rawSt] || rawSt.replace(/_/g, " ");
           const isApproved = r.decision === "approve" && r.canApprove;
           const rowCls = r.hard_blocked ? "is-blocked" : (isApproved ? "is-approved" : "");
           return `<tr class="${rowCls}" data-ref="${r.ref}">
             <td>
               <div>${escHtml(r.label)}</div>
-              ${r.section_heading ? `<div class="small" style="color:#7086a2">${escHtml(r.section_heading)}</div>` : ""}
+              <div class="sw-field-meta">
+                <span class="sw-pill">${escHtml(r.resolvedSource)}</span>
+                ${r.section_heading ? `<span>${escHtml(r.section_heading)}</span>` : ""}
+              </div>
             </td>
             <td>
               ${r.hard_blocked
-                ? `<span class="small" style="color:#f87171">${escHtml(r.approval_reason || "Manual only")}</span>`
+                ? '<span class="small" style="color:#f87171">Manual only</span>'
                 : `<input type="text" class="sw-val-input" data-sw-edit="${r.ref}" value="${escHtml(r.resolvedValue && r.revealed ? r.resolvedValue : "")}" placeholder="${escHtml(r.displayValue)}" aria-label="Value for ${escHtml(r.label)}" />
                    ${r.resolvedValue ? `<button type="button" class="sw-text-btn" data-sw-reveal="${r.ref}">${r.revealed ? "Hide" : "Show"}</button>` : ""}`}
             </td>
-            <td><span class="sw-pill">${escHtml(r.resolvedSource)}</span></td>
             <td><span class="sw-pill ${statusCls}">${escHtml(statusLabel)}</span></td>
             <td>
               ${r.hard_blocked
-                ? '<span class="small" style="color:#7086a2">Manual</span>'
-                : `<label class="sw-check"><input type="checkbox" data-sw-approve="${r.ref}" ${isApproved ? "checked" : ""} ${r.canApprove ? "" : "disabled"} /> <span>Fill</span></label>`}
+                ? '<span class="small" style="color:#7086a2">—</span>'
+                : `<input type="checkbox" data-sw-approve="${r.ref}" aria-label="Approve ${escHtml(r.label)}" ${isApproved ? "checked" : ""} ${r.canApprove ? "" : "disabled"} />`}
             </td>
           </tr>`;
         }).join("")}

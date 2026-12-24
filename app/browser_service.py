@@ -423,6 +423,7 @@ class BrowserManager:
     ):
         self._lock = threading.RLock()
         self._sessions: dict[str, BrowserSession] = {}
+        self._internal_new_page = threading.local()
         self._allow_http = bool(allow_http_for_tests)
         self._allow_loopback_ports = set(allow_loopback_ports or ())
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="samajh-pw")
@@ -744,6 +745,10 @@ class BrowserManager:
             sess.context = ctx
 
             def _on_popup(popup_page: Any) -> None:
+                if getattr(self._internal_new_page, "active", False):
+                    return
+                if any(t.page is popup_page for t in sess.tabs.values()):
+                    return
                 if len(sess.tabs) >= MAX_TABS_PER_SESSION:
                     try:
                         popup_page.close()
@@ -768,7 +773,11 @@ class BrowserManager:
                 sess.log("popup_opened", "Popup opened in guarded tab.", tab_id=new_tab.tab_id)
 
             ctx.on("page", _on_popup)
-            first_page = ctx.new_page()
+            self._internal_new_page.active = True
+            try:
+                first_page = ctx.new_page()
+            finally:
+                self._internal_new_page.active = False
             self._register_new_tab_sync(sess, first_page, activate=True)
             sess.log("session_started", f"Isolated multi-tab browser started ({width}x{height}).", tab_id=sess.active_tab_id)
             return sess.public_meta()
@@ -829,7 +838,11 @@ class BrowserManager:
             safe_url, _ = self._validate_url(url)
 
         def _do_create() -> dict[str, Any]:
-            page = sess.context.new_page()
+            self._internal_new_page.active = True
+            try:
+                page = sess.context.new_page()
+            finally:
+                self._internal_new_page.active = False
             tab = self._register_new_tab_sync(sess, page, activate=activate)
             sess.log("tab_created", f"Created tab {tab.tab_id}.", tab_id=tab.tab_id)
             if safe_url:
@@ -864,7 +877,11 @@ class BrowserManager:
                 pass
             sess.tabs.pop(tab_id, None)
             if not sess.tabs:
-                fresh = sess.context.new_page()
+                self._internal_new_page.active = True
+                try:
+                    fresh = sess.context.new_page()
+                finally:
+                    self._internal_new_page.active = False
                 new_tab = self._register_new_tab_sync(sess, fresh, activate=True)
                 sess.log("tab_closed", f"Closed {tab_id}; opened fresh blank tab.", tab_id=new_tab.tab_id)
                 return self._snapshot_sync(sess, new_tab)

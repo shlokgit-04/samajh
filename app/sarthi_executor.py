@@ -30,7 +30,8 @@ from typing import Any, Iterator
 from . import agent_permissions, db, doc_intel, form_matcher, redact, url_guard
 
 _DEADLINE_RE = re.compile(
-    r"(?:deadline|last date|closing date|apply before|due date|ends on)[:\s\-]*([A-Za-z0-9, /\-]{5,35})",
+    r"(?:deadline|last date|closing date|apply before|due date|ends on)[:\s\-]*"
+    r"((?:\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})|(?:\d{4}-\d{2}-\d{2})|(?:\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})|(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}))",
     re.I,
 )
 _INCOME_CAP_RE = re.compile(

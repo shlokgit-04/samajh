@@ -38,7 +38,7 @@ _HARD_BLOCKED_RE = (
     ("password", re.compile(r"\b(?:password|passwd|passcode|pwd|new[\s_-]*password|current[\s_-]*password)\b", re.I)),
     ("otp", re.compile(r"\b(?:otp|one[\s_-]*time[\s_-]*(?:password|passcode|code)|sms[\s_-]*code|mfa[\s_-]*code|2fa[\s_-]*code|totp|auth(?:enticator)?[\s_-]*code)\b", re.I)),
     ("captcha", re.compile(r"\b(?:captcha|recaptcha|hcaptcha|turnstile|security[\s_-]*challenge|verification[\s_-]*image)\b", re.I)),
-    ("card", re.compile(r"\b(?:cvv|cvc|csc|card[\s_-]*(?:no|num|number)|credit[\s_-]*card|debit[\s_-]*card|cc[\s_-]*num|card[\s_-]*exp(?:iry)?)\b", re.I)),
+    ("card", re.compile(r"\b(?:cvv|cvc|csc|credit[\s_-]*card|debit[\s_-]*card|cc[\s_-]*num|card[\s_-]*exp(?:iry)?)\b|(?<!pan[\s_-])(?<!ration[\s_-])(?<!voter[\s_-])(?<!aadhaar[\s_-])(?<!aadhar[\s_-])(?<!id[\s_-])\bcard[\s_-]*(?:no|num|number)\b", re.I)),
     ("payment_pin", re.compile(r"\b(?:atm[\s_-]*pin|upi[\s_-]*pin|mpin|tpin|card[\s_-]*pin|transaction[\s_-]*pin|netbanking[\s_-]*(?:password|pin))\b", re.I)),
     ("signature", re.compile(r"\b(?:e[\s_-]*sign(?:ature)?|digital[\s_-]*signature|dsc[\s_-]*pin)\b", re.I)),
 )

@@ -559,7 +559,7 @@ async def browser_tab_inspect_form(session_id: str, tab_id: str, request: Reques
     if not security.check_origin(request):
         raise HTTPException(status_code=403, detail="Request blocked (origin check failed).")
     try:
-        insp = await asyncio.to_thread(_browser_mgr(request).inspect_form, user["id"], session_id, tab_id, True)
+        insp = await asyncio.to_thread(_browser_mgr(request).inspect_form, user["id"], session_id, tab_id, force=True)
         analysis = form_matcher.analyze_form_fields(insp.get("form_fields", []))
         return {**insp, "analysis": analysis}
     except BrowserSessionError as exc:

@@ -103,21 +103,26 @@ main:has(#panel-sarthi.is-active) {
   flex-shrink: 0;
 }
 
-.sw-tabstrip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 8px 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
 .sw-tab-list {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
   flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sw-tab-list::-webkit-scrollbar { display: none; }
+.sw-tabstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 0;
+  flex-shrink: 0;
+}
+#sw-new-tab-btn {
+  flex-shrink: 0;
+  margin-bottom: 4px;
 }
 
 .sw-btab {
@@ -728,34 +733,44 @@ main:has(#panel-sarthi.is-active) {
 .sw-field-table th {
   text-align: left;
   font-family: var(--sw-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   color: var(--sw-muted);
-  padding: 8px;
+  padding: 6px 6px;
   border-bottom: 1px solid var(--sw-line);
   background: var(--sw-surface);
   white-space: nowrap;
 }
 .sw-field-table td {
-  padding: 8px;
+  padding: 6px 6px;
   border-bottom: 1px solid var(--sw-line);
   vertical-align: top;
   color: var(--sw-text);
+  font-size: 12px;
 }
 .sw-field-table tr:last-child td { border-bottom: none; }
-.sw-field-table tr.is-blocked td { opacity: 0.72; }
-.sw-field-table tr.is-approved { background: rgba(45, 212, 191, 0.05); }
+.sw-field-table tr.is-blocked td { opacity: 0.78; }
+.sw-field-table tr.is-approved { background: rgba(45, 212, 191, 0.06); }
+.sw-field-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--sw-muted);
+}
 
 .sw-val-input {
   width: 100%;
-  min-width: 110px;
+  min-width: 78px;
   height: 28px;
   padding: 2px 6px;
   background: var(--sw-surface);
   border: 1px solid var(--sw-line-strong);
   border-radius: var(--sw-r-sm);
   color: var(--sw-text);
-  font-size: 12px;
+  font-size: 11.5px;
   font-family: var(--sw-mono);
 }
 
@@ -948,6 +963,7 @@ main:has(#panel-sarthi.is-active) {
     grid-template-columns: 1fr auto;
   }
   .sw-event-row .sw-event-tab { display: none; }
+  .sw-activity-summary #sw-activity-detail { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

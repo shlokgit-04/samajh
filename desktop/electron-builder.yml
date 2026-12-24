@@ -1,0 +1,46 @@
+appId: com.samajh.desktop
+productName: Samajh
+copyright: MIT License — Samajh Project
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - main.js
+  - preload.js
+  - package.json
+extraResources:
+  - from: backend-dist/samajh-backend
+    to: backend
+    filter:
+      - "**/*"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+  artifactName: Samajh-Setup-${version}-x64.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Samajh
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  icon: resources/icon.png
+  category: Utility
+  maintainer: Samajh Project
+  artifactName: Samajh-${version}-x64.${ext}
+publish:
+  provider: github
+  owner: shlokgit-04
+  repo: samajh
+  releaseType: release

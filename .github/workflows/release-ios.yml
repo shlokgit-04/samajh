@@ -1,0 +1,24 @@
+name: Prep — iOS (Capacitor Verification)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prep-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Sync Capacitor iOS project (no signed IPA without Apple Developer secrets)
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          npm run sync:web
+          npx cap add ios
+          npx cap sync ios
+          echo "iOS project synced cleanly. Signed IPA/TestFlight requires Apple Developer certificates (see docs/ios-readiness.md)."

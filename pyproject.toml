@@ -1,0 +1,19 @@
+[project]
+name = "samajh"
+version = "2.0.0"
+description = "Independent citizen assistance platform with Sarthi agentic browser workspace and Zero-Knowledge Vault."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+exclude = [".venv", "data", "node_modules", "desktop/dist", "mobile/android/build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,20 @@
+{
+  "name": "samajh-desktop",
+  "version": "2.0.0",
+  "description": "Samajh standalone desktop application (Windows x64 & Linux) with bundled local backend and signed auto-updates.",
+  "main": "main.js",
+  "author": "Shlok V.",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "build:linux": "electron-builder --linux AppImage deb --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

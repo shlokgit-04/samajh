@@ -23,6 +23,7 @@ from .routes_pdf import router as pdf_router
 from .routes_reco import router as reco_router
 from .routes_sarthi import router as sarthi_router
 from .routes_scans import router as scans_router
+from .routes_system import router as system_router
 from .routes_tracker import router as tracker_router
 from .routes_vault import router as vault_router
 from .routes_zk_vault import router as zk_vault_router
@@ -196,5 +197,6 @@ app.include_router(scans_router)
 app.include_router(tracker_router)
 app.include_router(reco_router)
 app.include_router(pdf_router)
+app.include_router(system_router)
 
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

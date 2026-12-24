@@ -157,6 +157,11 @@ def init_db():
         _ensure_column(conn, "users", "is_admin", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "users", "token_version", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "users", "ai_consent", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(conn, "users", "email_verified", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(conn, "users", "auth_provider", "TEXT NOT NULL DEFAULT 'password'")
+        _ensure_column(conn, "users", "google_sub", "TEXT")
+        _ensure_column(conn, "users", "admin_verified_until", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(conn, "ai_keys", "shared_enabled", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(conn, "scans", "category", "TEXT NOT NULL DEFAULT 'other'")
         _ensure_column(conn, "scans", "description_enc", "BLOB")
         _ensure_column(conn, "scans", "issue_date", "TEXT")
@@ -175,6 +180,30 @@ CREATE TABLE IF NOT EXISTS revoked_tokens (
     jti TEXT PRIMARY KEY,
     expires_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS email_otps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    email TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER NOT NULL,
+    used_at TEXT,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS oauth_states (
+    state TEXT PRIMARY KEY,
+    nonce TEXT NOT NULL,
+    code_verifier TEXT NOT NULL,
+    redirect_uri TEXT NOT NULL,
+    return_to TEXT NOT NULL DEFAULT '/',
+    expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_otp_email_purpose ON email_otps(email, purpose, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS conversations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -301,7 +330,11 @@ def get_user(user_id):
 
 
 def update_user(user_id, **fields):
-    allowed = {"name", "role", "lang", "area", "phone", "password_hash", "is_admin", "token_version", "ai_consent"}
+    allowed = {
+        "name", "role", "lang", "area", "phone", "password_hash",
+        "is_admin", "token_version", "ai_consent",
+        "email_verified", "auth_provider", "google_sub", "admin_verified_until",
+    }
     sets = {k: v for k, v in fields.items() if k in allowed}
     if not sets:
         return
@@ -823,19 +856,73 @@ def list_messages(user_id, conv_id, limit=200):
 
 # ---------------------------------------------------------------- admin AI keys & config
 
-def create_ai_key(provider, label, masked, key_enc, created_by=None):
+def create_otp(user_id, email, purpose, code_hash, expires_at, created_at):
+    with _tx() as conn:
+        conn.execute("DELETE FROM email_otps WHERE expires_at < ?", (int(time.time()) - 3600,))
+        cur = conn.execute(
+            "INSERT INTO email_otps (user_id, email, purpose, code_hash, attempts, expires_at, created_at)"
+            " VALUES (?,?,?,?,0,?,?)",
+            (user_id, email.lower().strip(), purpose, code_hash, int(expires_at), int(created_at)),
+        )
+        return cur.lastrowid
+
+
+def get_latest_otp(email, purpose):
+    with _lock:
+        row = _connect().execute(
+            "SELECT * FROM email_otps WHERE email = ? AND purpose = ? ORDER BY id DESC LIMIT 1",
+            (email.lower().strip(), purpose),
+        ).fetchone()
+    return _row_to_dict(row)
+
+
+def increment_otp_attempts(otp_id):
+    with _tx() as conn:
+        conn.execute("UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?", (int(otp_id),))
+
+
+def mark_otp_used(otp_id):
+    with _tx() as conn:
+        conn.execute("UPDATE email_otps SET used_at = ? WHERE id = ?", (now_iso(), int(otp_id)))
+
+
+def save_oauth_state(state, nonce, code_verifier, redirect_uri, return_to="/", ttl_seconds=600):
+    now = int(time.time())
+    with _tx() as conn:
+        conn.execute("DELETE FROM oauth_states WHERE expires_at < ?", (now,))
+        conn.execute(
+            "INSERT INTO oauth_states (state, nonce, code_verifier, redirect_uri, return_to, expires_at)"
+            " VALUES (?,?,?,?,?,?)",
+            (state, nonce, code_verifier, redirect_uri, return_to[:200], now + ttl_seconds),
+        )
+
+
+def consume_oauth_state(state):
+    now = int(time.time())
+    with _tx() as conn:
+        row = conn.execute("SELECT * FROM oauth_states WHERE state = ?", (state,)).fetchone()
+        if not row:
+            return None
+        conn.execute("DELETE FROM oauth_states WHERE state = ?", (state,))
+    d = _row_to_dict(row)
+    if int(d["expires_at"]) < now:
+        return None
+    return d
+
+
+def create_ai_key(provider, label, masked, key_enc, created_by=None, shared_enabled=False):
     ts = now_iso()
     with _tx() as conn:
         cur = conn.execute(
-            "INSERT INTO ai_keys (provider, label, masked, key_enc, enabled, created_by, created_at, updated_at)"
-            " VALUES (?,?,?,?,1,?,?,?)",
-            (provider, label[:100], masked[:20], key_enc, created_by, ts, ts),
+            "INSERT INTO ai_keys (provider, label, masked, key_enc, enabled, shared_enabled, created_by, created_at, updated_at)"
+            " VALUES (?,?,?,?,1,?,?,?,?)",
+            (provider, label[:100], masked[:20], key_enc, 1 if shared_enabled else 0, created_by, ts, ts),
         )
         return cur.lastrowid
 
 
 def list_ai_keys(include_blob=False):
-    cols = "id, provider, label, masked, enabled, created_by, created_at, updated_at"
+    cols = "id, provider, label, masked, enabled, shared_enabled, created_by, created_at, updated_at"
     if include_blob:
         cols += ", key_enc"
     with _lock:
@@ -844,7 +931,7 @@ def list_ai_keys(include_blob=False):
 
 
 def get_ai_key(key_id, include_blob=False):
-    cols = "id, provider, label, masked, enabled, created_by, created_at, updated_at"
+    cols = "id, provider, label, masked, enabled, shared_enabled, created_by, created_at, updated_at"
     if include_blob:
         cols += ", key_enc"
     with _lock:
@@ -852,10 +939,12 @@ def get_ai_key(key_id, include_blob=False):
     return _row_to_dict(row)
 
 
-def update_ai_key(key_id, *, enabled=None, label=None, key_enc=None, masked=None):
+def update_ai_key(key_id, *, enabled=None, shared_enabled=None, label=None, key_enc=None, masked=None):
     sets = {}
     if enabled is not None:
         sets["enabled"] = 1 if enabled else 0
+    if shared_enabled is not None:
+        sets["shared_enabled"] = 1 if shared_enabled else 0
     if label is not None:
         sets["label"] = str(label)[:100]
     if key_enc is not None:

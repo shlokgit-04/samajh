@@ -18,6 +18,9 @@ OPENROUTER_API_KEYS = [
 ]
 
 # Environment mode: set ENV=production on live deployments.
+APP_VERSION = os.getenv("SAMAJH_VERSION", "2.0.0").strip()
+UPDATE_REPO = os.getenv("SAMAJH_UPDATE_REPO", "shlokgit-04/samajh").strip()
+UPDATE_CHANNEL = os.getenv("SAMAJH_UPDATE_CHANNEL", "stable").strip().lower()
 ENV = os.getenv("ENV", "development").strip().lower()
 IS_PRODUCTION = ENV == "production"
 TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "0").strip() == "1"
@@ -25,7 +28,22 @@ ALLOWED_ORIGINS = [
     o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()
 ]
 ADMIN_BOOTSTRAP_TOKEN = os.getenv("ADMIN_BOOTSTRAP_TOKEN", "").strip()
+ADMIN_OTP_TTL_SECONDS = int(os.getenv("ADMIN_OTP_TTL_SECONDS", "7200"))  # 2h admin step-up session
+OTP_TTL_SECONDS = int(os.getenv("OTP_TTL_SECONDS", "600"))               # 10m OTP validity
 BROWSER_ENABLED = os.getenv("BROWSER_ENABLED", "1").strip() == "1"
+
+# --- Optional Google OAuth 2.0 / OpenID Connect ---
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+
+# --- Optional Outbound Email Provider for OTP Delivery (Resend or SMTP) ---
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASS = os.getenv("SMTP_PASS", "").strip()
+EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()
 
 # Gemma 4 via the Gemini API. Both are configurable so a rate-limited or
 # unavailable primary can be swapped without touching code.

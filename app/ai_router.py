@@ -117,10 +117,10 @@ class AIRouter:
         now = time.time()
         with self._lock:
             total = len(entries)
-            disabled = sum(1 for e in entries if e["ref"] in self._disabled_refs or not e["enabled"])
+            disabled = sum(1 for e in entries if e["ref"] in self._disabled_refs or not e["enabled"] or not e.get("shared_enabled", True))
             cooling = sum(
                 1 for e in entries
-                if e["enabled"] and e["ref"] not in self._disabled_refs and self._cooldown_until.get(e["ref"], 0) > now
+                if e["enabled"] and e.get("shared_enabled", True) and e["ref"] not in self._disabled_refs and self._cooldown_until.get(e["ref"], 0) > now
             )
             active = max(0, total - disabled)
         return {"total": total, "active": active, "disabled": disabled, "cooling": cooling}
@@ -132,7 +132,9 @@ class AIRouter:
         entries: list[dict[str, Any]] = []
         if hasattr(store, "list_ai_keys"):
             for row in store.list_ai_keys(include_blob=True):
-                if not row.get("enabled"):
+                # Enforce explicit admin sharing opt-in: newly added keys do NOT auto-expose across services.
+                shared = bool(row.get("shared_enabled"))
+                if not row.get("enabled") or not shared:
                     entries.append({
                         "ref": f"db:{row['id']}",
                         "id": row["id"],
@@ -141,7 +143,8 @@ class AIRouter:
                         "key": "",
                         "masked": row.get("masked") or "••••",
                         "source": "admin_db",
-                        "enabled": False,
+                        "enabled": bool(row.get("enabled")),
+                        "shared_enabled": shared,
                     })
                     continue
                 dec = decrypt_api_key(row["key_enc"]) if row.get("key_enc") else None
@@ -155,6 +158,7 @@ class AIRouter:
                         "masked": row.get("masked") or mask_api_key(dec),
                         "source": "admin_db",
                         "enabled": True,
+                        "shared_enabled": True,
                     })
         for i, k in enumerate(self._env_gemini_keys):
             entries.append({
@@ -166,6 +170,7 @@ class AIRouter:
                 "masked": mask_api_key(k),
                 "source": "env",
                 "enabled": True,
+                "shared_enabled": True,
             })
         for i, k in enumerate(self._env_openrouter_keys):
             entries.append({
@@ -177,6 +182,7 @@ class AIRouter:
                 "masked": mask_api_key(k),
                 "source": "env",
                 "enabled": True,
+                "shared_enabled": True,
             })
         return entries
 
@@ -204,7 +210,8 @@ class AIRouter:
                     "masked": e["masked"],
                     "source": e["source"],
                     "enabled": e["enabled"],
-                    "status": status,
+                    "shared_enabled": bool(e.get("shared_enabled", False)),
+                    "status": "private_unshared" if (e["enabled"] and not e.get("shared_enabled", True)) else status,
                     "cooldown_seconds": cool_rem,
                     "stats": st,
                 })

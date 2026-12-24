@@ -24,11 +24,14 @@ class AddKeyRequest(BaseModel):
     provider: str = Field(max_length=24)
     label: str = Field(default="", max_length=100)
     api_key: str = Field(min_length=8, max_length=256)
+    # Explicit opt-in: newly added keys are private/write-only until admin enables sharing.
+    shared_enabled: bool = False
 
 
 class UpdateKeyRequest(BaseModel):
     label: Optional[str] = Field(default=None, max_length=100)
     enabled: Optional[bool] = None
+    shared_enabled: Optional[bool] = None
     api_key: Optional[str] = Field(default=None, min_length=8, max_length=256)
 
 
@@ -84,9 +87,19 @@ async def add_key(req: AddKeyRequest, request: Request, admin=Depends(require_ad
     masked = ai_router.mask_api_key(raw_key)
     key_enc = ai_router.encrypt_api_key(raw_key)
     label = (req.label or f"{provider.title()} key").strip()[:100]
-    key_id = store.create_ai_key(provider, label, masked, key_enc, created_by=admin["id"])
-    store.log_admin_audit(admin["id"], admin["email"], "key_added", f"{provider}:{key_id}:{masked}", ip)
-    return {"ok": True, "id": key_id, "provider": provider, "label": label, "masked": masked, "enabled": True}
+    key_id = store.create_ai_key(
+        provider, label, masked, key_enc, created_by=admin["id"], shared_enabled=req.shared_enabled
+    )
+    store.log_admin_audit(admin["id"], admin["email"], "key_added", f"{provider}:{key_id}:{masked}:shared={int(req.shared_enabled)}", ip)
+    return {
+        "ok": True,
+        "id": key_id,
+        "provider": provider,
+        "label": label,
+        "masked": masked,
+        "enabled": True,
+        "shared_enabled": bool(req.shared_enabled),
+    }
 
 
 @router.patch("/keys/{key_id}")
@@ -105,7 +118,9 @@ async def update_key(key_id: int, req: UpdateKeyRequest, request: Request, admin
         key_enc = ai_router.encrypt_api_key(raw_key)
         masked = ai_router.mask_api_key(raw_key)
 
-    ok = store.update_ai_key(key_id, enabled=req.enabled, label=req.label, key_enc=key_enc, masked=masked)
+    ok = store.update_ai_key(
+        key_id, enabled=req.enabled, shared_enabled=req.shared_enabled, label=req.label, key_enc=key_enc, masked=masked
+    )
     if not ok:
         raise HTTPException(status_code=400, detail="Nothing to update.")
     if key_enc is not None or req.enabled:

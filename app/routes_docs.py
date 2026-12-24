@@ -136,8 +136,6 @@ async def analyze(
     if str(save).lower() in ("1", "true", "on") and user:
         import hashlib
 
-        from . import store
-
         if store.count_scans(user["id"]) >= config.MAX_SCANS_PER_USER:
             raise HTTPException(
                 status_code=409,

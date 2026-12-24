@@ -1,38 +1,77 @@
 /* ============================================================
-   Samajh Sarthi — stateful AI assistant & real Playwright browser.
-   Supports persistent encrypted conversations, SSE streaming,
-   safe Markdown, PDF/image attachments, consent-gated Vault
-   matching, resizable desktop split-pane, mobile tabs, and
-   human-supervised browser automation with SSRF safety status.
+   Samajh Sarthi — Agentic Multi-Tab Browser Workspace Controller
+   Connects:
+   - Multi-tab isolated Chromium backend (/api/sarthi/browser/*)
+   - Live SSE agent execution engine (/api/sarthi/agent/tasks/*)
+   - Client-side E2EE Profile + Zero-Knowledge Vault Bridge (sarthi_bridge.js)
+   - Preserved encrypted chat history (/api/sarthi/conversations/*)
+   - Preserved Document Reader sub-tab
+
+   Strict CSP, zero inline event handlers, safe DOM escaping everywhere.
+   Never logs plaintext sensitive values or encryption keys.
    ============================================================ */
 
 import { escHtml, renderMarkdown, safeUrl } from "./safe_md.js";
+import {
+  approveAndRedeemVaultDoc,
+  buildApprovedFillPayload,
+  clearBridgeMemory,
+  createBridgeState,
+  getSafeProfileKeys,
+  getVaultBridgeSummary,
+  resolvePreviewRows,
+  revokeGrantAndPurgeFields,
+  wipeBridgeForOriginChange,
+} from "./sarthi_bridge.js";
 
 const $ = (id) => document.getElementById(id);
 
-const sarthiState = {
+const sarthi = {
   conversations: [],
   activeConvId: null,
   messages: [],
   streaming: false,
   abortCtrl: null,
+  activeTaskId: null,
   lastUserMsg: "",
-  attachment: null, // { filename, extracted_text, metadata, warnings }
-  browserSessionId: null,
+  attachment: null,
+
+  // Browser workspace state
   browserAvailable: false,
   browserReason: "",
-  browserMeta: null,
+  sessionId: null,
+  activeTabId: "",
+  tabs: [],
+  origin: "",
+  currentUrl: "",
+  trust: null,
+  gates: [],
+  downloads: [],
   manualControl: false,
-  pendingApproval: null, // { kind, params, reason, label }
-  activeSideTab: "browser", // "browser" | "reader"
-  mobileView: "chat", // "history" | "chat" | "browser" | "reader"
+  blockedEvents: [],
+
+  // Form inspection & live bridge state
+  analyzedFields: [],
+  vaultSuggestions: [],
+  fillResults: new Map(), // ref -> { status, verified, reason }
+  bridge: createBridgeState(),
+
+  // Live activity timeline (real backend events only)
+  activity: [],
+  activityExpanded: false,
+  pendingApproval: null, // { kind, ref, reason, tabId, origin }
+
+  // UI view state
+  activeSideTab: "agent", // "agent" | "fields" | "reader"
+  mobView: "browser",     // "browser" | "agent" | "fields" | "activity" | "reader"
+
+  // Injected host deps
   getLang: () => "en",
   getUser: () => null,
   toast: () => {},
   speak: () => {},
   openAuth: () => {},
   getVaultDocs: () => [],
-  onTrackHint: () => {},
 };
 
 async function sApi(path, opts = {}) {
@@ -45,51 +84,141 @@ async function sApi(path, opts = {}) {
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok) {
-    const err = new Error((data && (data.detail || data.error)) || `Request failed (${res.status})`);
+    const err = new Error((data && (data.detail || data.error || data.reason)) || `Request failed (${res.status})`);
     err.status = res.status;
+    err.data = data;
     throw err;
   }
   return data;
 }
 
-/* ============================== conversations ============================== */
+function makeIdemKey(prefix = "run") {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function trustClass(kind) {
+  if (kind === "official_gov") return "gov";
+  if (kind === "gov_affiliated") return "aff";
+  if (kind === "private") return "priv";
+  if (kind === "unverified") return "bad";
+  return "";
+}
+
+function shortHost(url) {
+  try {
+    const u = new URL(url);
+    return u.hostname || url;
+  } catch {
+    return url === "about:blank" || !url ? "New tab" : String(url).slice(0, 24);
+  }
+}
+
+/* ============================== Activity Timeline ============================== */
+
+function pushActivity({ stage, label, detail = "", status = "done", tabId = "", at = "" }) {
+  sarthi.activity.push({
+    stage: String(stage || "event"),
+    label: String(label || ""),
+    detail: String(detail || ""),
+    status: String(status || "done"),
+    tabId: String(tabId || sarthi.activeTabId || ""),
+    at: at ? at.slice(11, 19) : new Date().toISOString().slice(11, 19),
+  });
+  if (sarthi.activity.length > 80) {
+    sarthi.activity = sarthi.activity.slice(-80);
+  }
+  renderActivity();
+}
+
+function renderActivity() {
+  const toggle = $("sw-activity-toggle");
+  const stateEl = $("sw-activity-state");
+  const detailEl = $("sw-activity-detail");
+  const dot = $("sw-activity-dot");
+  const stopBtn = $("sw-activity-stop");
+  const body = $("sw-activity-body");
+
+  if (toggle) toggle.textContent = `Activity (${sarthi.activity.length})`;
+  if (stopBtn) stopBtn.hidden = !sarthi.streaming;
+
+  const latest = sarthi.activity[sarthi.activity.length - 1];
+  if (latest) {
+    if (stateEl) stateEl.textContent = latest.label || latest.stage;
+    if (detailEl) detailEl.textContent = latest.detail || (sarthi.origin ? `${sarthi.activeTabId} · ${sarthi.origin}` : "");
+    if (dot) {
+      dot.className = "sw-dot " + (
+        latest.status === "running" ? "run" :
+        latest.status === "waiting" ? "priv" :
+        latest.status === "blocked" || latest.status === "error" ? "bad" :
+        "gov"
+      );
+    }
+  } else {
+    if (stateEl) stateEl.textContent = "Ready";
+    if (detailEl) detailEl.textContent = "Open a website or send an instruction to Sarthi";
+    if (dot) dot.className = "sw-dot";
+  }
+
+  if (!body) return;
+  if (!sarthi.activity.length) {
+    body.innerHTML = '<p class="small" style="color:#7086a2">No execution events yet. Every event shown here comes from an actual backend browser or permission action.</p>';
+    return;
+  }
+  body.innerHTML = [...sarthi.activity].reverse().map((ev) => `
+    <div class="sw-event-row is-${escHtml(ev.status)}">
+      <span class="sw-event-time">${escHtml(ev.at)}</span>
+      <span class="sw-event-tab">${escHtml(ev.tabId || "session")}</span>
+      <span><strong class="sw-event-stage">${escHtml(ev.label || ev.stage)}</strong>${ev.detail ? ` — ${escHtml(ev.detail)}` : ""}</span>
+      <span class="sw-event-status">${escHtml(ev.status)}</span>
+    </div>`).join("");
+}
+
+function toggleActivity(forceState = null) {
+  sarthi.activityExpanded = forceState === null ? !sarthi.activityExpanded : Boolean(forceState);
+  const body = $("sw-activity-body");
+  const toggle = $("sw-activity-toggle");
+  if (body) body.hidden = !sarthi.activityExpanded;
+  if (toggle) toggle.setAttribute("aria-expanded", String(sarthi.activityExpanded));
+}
+
+/* ============================== Conversations ============================== */
 
 export async function refreshConversations() {
   const listEl = $("sarthi-conv-list");
   if (!listEl) return;
-  const user = sarthiState.getUser();
+  const user = sarthi.getUser();
   if (!user) {
-    sarthiState.conversations = [];
-    listEl.innerHTML = '<p class="muted small">Sign in to save conversation history across sessions. You can still ask questions below as a guest.</p>';
+    sarthi.conversations = [];
+    listEl.innerHTML = '<p class="small muted">Sign in to save conversation history across sessions.</p>';
     renderRecentOnDashboard();
     return;
   }
   try {
     const data = await sApi("/api/sarthi/conversations");
-    sarthiState.conversations = data.conversations || [];
+    sarthi.conversations = data.conversations || [];
     renderConversationList();
     renderRecentOnDashboard();
   } catch {
-    listEl.innerHTML = '<p class="muted small">Could not load conversation history.</p>';
+    listEl.innerHTML = '<p class="small muted">Could not load saved chats.</p>';
   }
 }
 
 function renderConversationList() {
   const listEl = $("sarthi-conv-list");
   if (!listEl) return;
-  if (!sarthiState.conversations.length) {
-    listEl.innerHTML = '<p class="muted small">No saved chats yet. Start a conversation.</p>';
+  if (!sarthi.conversations.length) {
+    listEl.innerHTML = '<p class="small muted">No saved chats yet.</p>';
     return;
   }
-  listEl.innerHTML = sarthiState.conversations.map((c) => `
-    <div class="conv-item ${c.id === sarthiState.activeConvId ? "is-active" : ""}" data-conv-id="${c.id}">
+  listEl.innerHTML = sarthi.conversations.map((c) => `
+    <div class="conv-item ${c.id === sarthi.activeConvId ? "is-active" : ""}">
       <button type="button" class="conv-open" data-conv-open="${c.id}" title="${escHtml(c.title)}">${escHtml(c.title)}</button>
       <div class="conv-actions">
         <button type="button" class="icon-mini" data-conv-rename="${c.id}" aria-label="Rename conversation" title="Rename">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
         </button>
         <button type="button" class="icon-mini danger" data-conv-del="${c.id}" aria-label="Delete conversation" title="Delete">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
         </button>
       </div>
     </div>`).join("");
@@ -98,11 +227,11 @@ function renderConversationList() {
 function renderRecentOnDashboard() {
   const host = $("dash-recent-sarthi");
   if (!host) return;
-  if (!sarthiState.getUser() || !sarthiState.conversations.length) {
+  if (!sarthi.getUser() || !sarthi.conversations.length) {
     host.innerHTML = '<p class="muted small">No recent Sarthi conversations yet.</p>';
     return;
   }
-  host.innerHTML = sarthiState.conversations.slice(0, 4).map((c) => `
+  host.innerHTML = sarthi.conversations.slice(0, 4).map((c) => `
     <div class="dash-mini-row">
       <button type="button" class="link-btn" data-dash-open-conv="${c.id}">${escHtml(c.title)}</button>
       <span class="muted mono small">${escHtml(String(c.updated_at || "").slice(0, 10))}</span>
@@ -112,172 +241,196 @@ function renderRecentOnDashboard() {
 export async function openConversation(convId) {
   try {
     const data = await sApi(`/api/sarthi/conversations/${convId}`);
-    sarthiState.activeConvId = data.conversation.id;
-    sarthiState.messages = data.messages || [];
+    sarthi.activeConvId = data.conversation.id;
+    sarthi.messages = data.messages || [];
     renderConversationList();
     renderMessages();
-    setMobileView("chat");
+    if ($("sw-history-drawer")) $("sw-history-drawer").hidden = true;
+    setSideTab("agent");
+    setMobView("agent");
   } catch (err) {
-    sarthiState.toast(err.message);
+    sarthi.toast(err.message);
   }
 }
 
 function startNewConversation() {
-  if (sarthiState.streaming && sarthiState.abortCtrl) {
-    sarthiState.abortCtrl.abort();
-  }
-  sarthiState.activeConvId = null;
-  sarthiState.messages = [];
-  sarthiState.attachment = null;
+  stopCurrentExecution();
+  sarthi.activeConvId = null;
+  sarthi.messages = [];
+  sarthi.attachment = null;
   renderAttachmentChip();
   renderConversationList();
   renderMessages();
-  setMobileView("chat");
+  if ($("sw-history-drawer")) $("sw-history-drawer").hidden = true;
   $("sarthi-input")?.focus();
 }
 
-/* ============================== messages & streaming ============================== */
+/* ============================== Messages ============================== */
 
 function renderMessages() {
   const box = $("sarthi-messages");
   if (!box) return;
-  if (!sarthiState.messages.length) {
+  if (!sarthi.messages.length) {
     box.innerHTML = `
-      <div class="sarthi-empty">
-        <p class="empty-kicker">Sarthi citizen assistant</p>
-        <h3>Ask about any rule, scheme, notice, or portal</h3>
-        <p class="muted">Samajh is not an official government portal. Verify fees, deadlines, and final submissions on official government sites.</p>
-        <div class="suggest-chips">
-          <button type="button" class="chip-btn" data-sarthi-prompt="Help me apply for a scholarship on NSP and tell me what documents I need.">Apply for NSP scholarship</button>
-          <button type="button" class="chip-btn" data-sarthi-prompt="How do I get an income certificate? List eligibility, documents, and steps.">Income certificate guide</button>
-          <button type="button" class="chip-btn" data-sarthi-prompt="Which government schemes fit my profile?">Schemes for my profile</button>
-          <button type="button" class="chip-btn" data-sarthi-prompt="Open pmkisan.gov.in and explain what to check.">Check PM-KISAN portal</button>
+      <div class="sw-msg">
+        <span class="sw-msg-role">Sarthi operator</span>
+        <div class="sw-msg-body">
+          <p>Open any website tab in the browser workspace and tell me what to inspect, compare, or prepare. I will never bypass CAPTCHAs, OTPs, passwords, or submit applications on your behalf.</p>
+          <div class="sw-prompts" style="margin-top:8px">
+            <button type="button" class="sw-chip" data-sarthi-prompt="Inspect this page and identify all form fields.">Inspect form fields</button>
+            <button type="button" class="sw-chip" data-sarthi-prompt="Compare the application form with the guidelines tab.">Compare open tabs</button>
+            <button type="button" class="sw-chip" data-sarthi-prompt="Check whether my income certificate is required.">Check income cert</button>
+            <button type="button" class="sw-chip" data-sarthi-prompt="Find which fields are still missing.">Find missing fields</button>
+          </div>
         </div>
       </div>`;
     return;
   }
 
-  box.innerHTML = sarthiState.messages.map((m, idx) => renderMessageHtml(m, idx)).join("");
+  box.innerHTML = sarthi.messages.map((m, idx) => {
+    const isUser = m.role === "user";
+    const meta = m.meta || {};
+    const roleTag = isUser ? "You" : (meta.ai_used === false ? "Sarthi · Local" : "Sarthi");
+    const tabPill = meta.tab_id ? `<span class="sw-pill">${escHtml(meta.tab_id)}</span>` : "";
+    const notices = (meta.notices || []).map((n) => `<p class="sw-banner warn" style="margin-bottom:6px">${escHtml(n)}</p>`).join("");
+    const portalUrl = safeUrl(meta.portal_url || "");
+    const portalBtn = portalUrl
+      ? `<button type="button" class="sw-text-btn" data-open-browser="${escHtml(portalUrl)}">Open in browser</button>`
+      : "";
+    const actions = !isUser && !m.streaming && m.content
+      ? `<div class="sw-msg-actions">
+          <button type="button" class="sw-text-btn" data-copy-msg="${idx}">Copy</button>
+          <button type="button" class="sw-text-btn" data-speak-msg="${idx}">Read aloud</button>
+          ${portalBtn}
+          ${meta.open_fields ? '<button type="button" class="sw-text-btn" data-sw-open-fields="1">Review field preview</button>' : ""}
+        </div>`
+      : "";
+    return `
+      <div class="sw-msg ${isUser ? "is-user" : ""}${m.error ? " is-error" : ""}">
+        <span class="sw-msg-role">${escHtml(roleTag)} ${tabPill}</span>
+        <div class="sw-msg-body">
+          ${notices}
+          ${isUser ? `<p>${escHtml(m.content)}</p>` : renderMarkdown(m.content || (m.streaming ? "Inspecting…" : ""))}
+          ${actions}
+        </div>
+      </div>`;
+  }).join("");
   box.scrollTop = box.scrollHeight;
-}
-
-function renderVaultMatchHtml(vm) {
-  if (!vm) return "";
-  const ok = (vm.matched || []).map((x) => `<li class="vm-ok">Available: ${escHtml(x.requirement)} (${escHtml(x.document_label)})</li>`).join("");
-  const att = (vm.needs_attention || []).map((x) => `<li class="vm-warn">${escHtml(x.status === "expired" ? "Expired" : "Expiring soon")}: ${escHtml(x.requirement)} (${escHtml(x.document_label)})</li>`).join("");
-  const miss = (vm.missing || []).map((x) => `<li class="vm-miss">Missing: ${escHtml(x.requirement)}</li>`).join("");
-  if (!ok && !att && !miss) return "";
-  return `<div class="vm-inline"><p class="section-label">Vault document check</p><ul>${ok}${att}${miss}</ul><p class="muted small">${escHtml(vm.note || "")}</p></div>`;
-}
-
-function renderMessageHtml(m, idx) {
-  const isUser = m.role === "user";
-  const meta = m.meta || {};
-  const steps = Array.isArray(meta.steps) && meta.steps.length
-    ? `<details class="sarthi-steps"><summary>Workflow steps (${meta.steps.length})</summary><ul>${meta.steps.map((s) => `<li><strong>${escHtml(s.stage)}:</strong> ${escHtml(s.detail)}</li>`).join("")}</ul></details>`
-    : "";
-  const notices = Array.isArray(meta.notices) && meta.notices.length
-    ? meta.notices.map((n) => `<p class="sarthi-notice">${escHtml(n)}</p>`).join("")
-    : "";
-  const portalUrl = safeUrl(meta.portal_url || "");
-  const portalBtn = portalUrl
-    ? `<button type="button" class="link-btn" data-open-browser="${escHtml(portalUrl)}">Open official portal in Browser</button>`
-    : "";
-  const followUps = Array.isArray(meta.follow_ups) && meta.follow_ups.length
-    ? `<div class="suggest-chips">${meta.follow_ups.map((f) => `<button type="button" class="chip-btn" data-sarthi-prompt="${escHtml(f)}">${escHtml(f)}</button>`).join("")}</div>`
-    : "";
-
-  const body = isUser
-    ? `<p>${escHtml(m.content)}</p>`
-    : `${notices}${renderMarkdown(m.content || (m.streaming ? "…" : ""))}${renderVaultMatchHtml(meta.vault_match)}${steps}`;
-
-  const actions = !isUser && !m.streaming && m.content
-    ? `<div class="msg-actions">
-        <button type="button" class="link-btn" data-copy-msg="${idx}">Copy</button>
-        <button type="button" class="link-btn" data-speak-msg="${idx}">Read aloud</button>
-        ${portalBtn}
-      </div>`
-    : "";
-
-  return `
-    <div class="msg-row ${isUser ? "is-user" : "is-assistant"}${m.error ? " is-error" : ""}">
-      <span class="msg-speaker">${isUser ? "YOU" : "SARTHI"}</span>
-      <div class="msg-bubble">
-        ${body}
-        ${actions}
-        ${followUps}
-      </div>
-    </div>`;
 }
 
 function renderAttachmentChip() {
   const host = $("sarthi-attach-chip");
   if (!host) return;
-  if (!sarthiState.attachment) {
+  if (!sarthi.attachment) {
     host.hidden = true;
     host.innerHTML = "";
     return;
   }
-  const a = sarthiState.attachment;
-  const warnText = a.warnings && a.warnings.length ? ` · ${a.warnings[0]}` : "";
+  const a = sarthi.attachment;
   host.hidden = false;
   host.innerHTML = `
-    <span>Attached: <strong>${escHtml(a.filename)}</strong> (${escHtml(a.metadata?.doc_type || a.mime)})${escHtml(warnText)}</span>
-    <button type="button" class="link-btn danger" id="sarthi-attach-remove">Remove</button>`;
+    <span>Attached: <strong>${escHtml(a.filename)}</strong> (${escHtml(a.metadata?.doc_type || a.mime)})</span>
+    <button type="button" class="sw-text-btn danger" id="sarthi-attach-remove">Remove</button>`;
   $("sarthi-attach-remove")?.addEventListener("click", () => {
-    sarthiState.attachment = null;
+    sarthi.attachment = null;
     renderAttachmentChip();
   });
 }
 
+/* ============================== Stop / Cancel ============================== */
+
+async function stopCurrentExecution() {
+  if (sarthi.abortCtrl) {
+    sarthi.abortCtrl.abort();
+    sarthi.abortCtrl = null;
+  }
+  const tid = sarthi.activeTaskId;
+  sarthi.activeTaskId = null;
+  if (tid) {
+    try { await sApi(`/api/sarthi/agent/tasks/${encodeURIComponent(tid)}/stop`, { method: "POST" }); } catch { /* ignore */ }
+    pushActivity({ stage: "stopped", label: "Stopped by user", detail: `Cancelled task ${tid}.`, status: "blocked" });
+  }
+  setStreamingUi(false);
+}
+
+function setStreamingUi(on) {
+  sarthi.streaming = on;
+  if ($("sarthi-send")) $("sarthi-send").hidden = on;
+  if ($("sarthi-stop")) $("sarthi-stop").hidden = !on;
+  if ($("sw-activity-stop")) $("sw-activity-stop").hidden = !on;
+}
+
+/* ============================== Send / Agent Run ============================== */
+
+async function consumeSseResponse(res, onEvent) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() || "";
+    for (const block of blocks) {
+      let evName = "message";
+      let dataLine = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) evName = line.slice(6).trim();
+        else if (line.startsWith("data:")) dataLine += line.slice(5).trim();
+      }
+      if (!dataLine) continue;
+      let parsed = null;
+      try { parsed = JSON.parse(dataLine); } catch { continue; }
+      onEvent(evName, parsed);
+    }
+  }
+}
+
 export async function sendSarthiMessage(text) {
   const message = String(text ?? "").trim();
-  if (!message || sarthiState.streaming) return;
+  if (!message || sarthi.streaming) return;
 
-  sarthiState.lastUserMsg = message;
-  sarthiState.messages.push({ role: "user", content: message, meta: {} });
-  const assistantIdx = sarthiState.messages.push({
+  // Use the live Agent Executor SSE stream whenever a browser session is active.
+  if (sarthi.sessionId && sarthi.getUser()) {
+    await runAgentTask(message);
+    return;
+  }
+
+  // Otherwise run the existing persistent encrypted chat assistant (no browser control).
+  sarthi.lastUserMsg = message;
+  sarthi.messages.push({ role: "user", content: message, meta: {} });
+  const assistantIdx = sarthi.messages.push({
     role: "assistant",
     content: "",
     streaming: true,
-    meta: { steps: [], notices: [] },
+    meta: { notices: [] },
   }) - 1;
   renderMessages();
 
-  // Quick check: if user explicitly typed a URL to open and browser is running, hint/open smoothly.
-  const urlMatch = message.match(/https?:\/\/[^\s]+/i);
-  if (urlMatch && safeUrl(urlMatch[0]) && sarthiState.browserSessionId) {
-    navigateBrowser(urlMatch[0]).catch(() => {});
-  }
-
   const allowProfile = Boolean($("sarthi-allow-profile")?.checked);
   const allowVault = Boolean($("sarthi-allow-vault")?.checked);
-  const attach = sarthiState.attachment;
-  const payload = {
-    message,
-    conversation_id: sarthiState.activeConvId,
-    lang: sarthiState.getLang(),
-    allow_profile: allowProfile,
-    allow_vault: allowVault,
-    attachment_text: attach ? attach.extracted_text || "" : "",
-    attachment_meta: attach ? attach.metadata || null : null,
-  };
+  const attach = sarthi.attachment;
 
-  sarthiState.streaming = true;
-  sarthiState.abortCtrl = new AbortController();
-  $("sarthi-send").hidden = true;
-  $("sarthi-stop").hidden = false;
-  $("sarthi-status-bar").textContent = "Thinking…";
-  $("sarthi-status-bar").hidden = false;
-  $("sarthi-retry").hidden = true;
+  sarthi.abortCtrl = new AbortController();
+  setStreamingUi(true);
+  pushActivity({ stage: "understand", label: "Analyzing request", detail: "Chat mode (no browser tab open).", status: "running" });
 
   try {
     const res = await fetch("/api/sarthi/chat/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      signal: sarthiState.abortCtrl.signal,
-      body: JSON.stringify(payload),
+      signal: sarthi.abortCtrl.signal,
+      body: JSON.stringify({
+        message,
+        conversation_id: sarthi.activeConvId,
+        lang: sarthi.getLang(),
+        allow_profile: allowProfile,
+        allow_vault: allowVault,
+        attachment_text: attach ? attach.extracted_text || "" : "",
+        attachment_meta: attach ? attach.metadata || null : null,
+      }),
     });
     if (!res.ok) {
       let errMsg = `Request failed (${res.status})`;
@@ -285,113 +438,180 @@ export async function sendSarthiMessage(text) {
       throw new Error(errMsg);
     }
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let eventName = "message";
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const blocks = buffer.split("\n\n");
-      buffer = blocks.pop() || "";
-
-      for (const block of blocks) {
-        let dataLine = "";
-        eventName = "message";
-        for (const line of block.split("\n")) {
-          if (line.startsWith("event:")) eventName = line.slice(6).trim();
-          else if (line.startsWith("data:")) dataLine += line.slice(5).trim();
-        }
-        if (!dataLine) continue;
-        let parsed = null;
-        try { parsed = JSON.parse(dataLine); } catch { continue; }
-        handleStreamEvent(assistantIdx, eventName, parsed);
+    await consumeSseResponse(res, (ev, data) => {
+      const msg = sarthi.messages[assistantIdx];
+      if (!msg) return;
+      if (ev === "conversation" && data.conversation_id) {
+        sarthi.activeConvId = data.conversation_id;
+      } else if (ev === "status") {
+        pushActivity({ stage: "plan", label: `Chat: ${data.intent || "analyzing"}`, detail: (data.steps || []).slice(-1)[0]?.detail || "", status: "running" });
+      } else if (ev === "notice") {
+        if (data.kind === "pii_masked" && Array.isArray(data.messages)) msg.meta.notices.push(...data.messages);
+        if (data.kind === "prompt_injection_guard") msg.meta.notices.push("Prompt-injection phrasing neutralized as untrusted data.");
+      } else if (ev === "portal" && data.url) {
+        msg.meta.portal_url = data.url;
+      } else if (ev === "delta" && data.text) {
+        msg.content += data.text;
+        renderMessages();
+      } else if (ev === "done") {
+        if (data.reply) msg.content = data.reply;
+        msg.meta.portal_url = data.portal_url || msg.meta.portal_url;
+        pushActivity({ stage: "done", label: "Reply ready", detail: "Chat response completed.", status: "done" });
+      } else if (ev === "error") {
+        msg.error = true;
+        msg.content = data.message || "AI service unavailable.";
+        pushActivity({ stage: "error", label: "AI unavailable", detail: msg.content, status: "error" });
+        if ($("sarthi-retry")) $("sarthi-retry").hidden = false;
       }
-    }
-    sarthiState.attachment = null;
+    });
+    sarthi.attachment = null;
     renderAttachmentChip();
   } catch (err) {
-    const target = sarthiState.messages[assistantIdx];
+    const target = sarthi.messages[assistantIdx];
     if (err.name === "AbortError") {
-      target.content = target.content || "Generation stopped.";
-      target.meta.notices.push("Stopped by user.");
+      target.content = target.content || "Stopped by user.";
     } else {
       target.error = true;
-      target.content = err.message || "Could not reach Sarthi. Please retry.";
-      $("sarthi-retry").hidden = false;
+      target.content = err.message || "Could not reach Sarthi.";
+      if ($("sarthi-retry")) $("sarthi-retry").hidden = false;
+      pushActivity({ stage: "error", label: "Request failed", detail: err.message, status: "error" });
     }
   } finally {
-    const target = sarthiState.messages[assistantIdx];
+    const target = sarthi.messages[assistantIdx];
     if (target) target.streaming = false;
-    sarthiState.streaming = false;
-    sarthiState.abortCtrl = null;
-    $("sarthi-send").hidden = false;
-    $("sarthi-stop").hidden = true;
-    $("sarthi-status-bar").hidden = true;
+    sarthi.abortCtrl = null;
+    setStreamingUi(false);
     renderMessages();
-    if (sarthiState.getUser()) refreshConversations();
+    if (sarthi.getUser()) refreshConversations();
   }
 }
 
-function handleStreamEvent(idx, ev, data) {
-  const msg = sarthiState.messages[idx];
-  if (!msg) return;
-  if (ev === "conversation" && data.conversation_id) {
-    sarthiState.activeConvId = data.conversation_id;
-  } else if (ev === "status") {
-    msg.meta.steps = data.steps || [];
-    $("sarthi-status-bar").textContent = `Working: ${data.intent || "analyzing"}…`;
-  } else if (ev === "notice") {
-    if (data.kind === "pii_masked" && Array.isArray(data.messages)) {
-      msg.meta.notices.push(...data.messages);
-    } else if (data.kind === "prompt_injection_guard") {
-      msg.meta.notices.push("Security guard: suspicious instructions inside document/input were neutralized as data.");
+async function runAgentTask(goal) {
+  sarthi.lastUserMsg = goal;
+  sarthi.messages.push({ role: "user", content: goal, meta: { tab_id: sarthi.activeTabId } });
+  const assistantIdx = sarthi.messages.push({
+    role: "assistant",
+    content: "",
+    streaming: true,
+    meta: { notices: [], tab_id: sarthi.activeTabId, ai_used: false },
+  }) - 1;
+  renderMessages();
+
+  const allowProfile = Boolean($("sarthi-allow-profile")?.checked);
+  const allowVault = Boolean($("sarthi-allow-vault")?.checked);
+  const aiConsent = Boolean($("sarthi-ai-consent")?.checked);
+  const profileKeys = getSafeProfileKeys(allowProfile);
+
+  sarthi.abortCtrl = new AbortController();
+  setStreamingUi(true);
+  if ($("sarthi-retry")) $("sarthi-retry").hidden = true;
+
+  try {
+    const res = await fetch("/api/sarthi/agent/tasks/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      signal: sarthi.abortCtrl.signal,
+      body: JSON.stringify({
+        session_id: sarthi.sessionId,
+        tab_id: sarthi.activeTabId,
+        goal,
+        allow_profile: allowProfile,
+        allow_vault: allowVault,
+        ai_consent: aiConsent,
+        profile_keys_present: profileKeys,
+        idempotency_key: makeIdemKey("task"),
+      }),
+    });
+    if (!res.ok) {
+      let errMsg = `Agent request failed (${res.status})`;
+      try { const d = await res.json(); errMsg = d.detail || d.error || errMsg; } catch { /* ignore */ }
+      throw new Error(errMsg);
     }
-  } else if (ev === "vault_match") {
-    msg.meta.vault_match = data;
-  } else if (ev === "portal" && data.url) {
-    msg.meta.portal_url = data.url;
-  } else if (ev === "delta" && data.text) {
-    msg.content += data.text;
+
+    await consumeSseResponse(res, (ev, data) => {
+      const msg = sarthi.messages[assistantIdx];
+      if (!msg) return;
+      if (ev === "task_started") {
+        sarthi.activeTaskId = data.task_id;
+        pushActivity({ stage: "start", label: "Task started", detail: `${data.tab_id} · ${data.origin || data.url}`, status: "running", tabId: data.tab_id, at: data.at });
+      } else if (ev === "stage") {
+        pushActivity({ stage: data.stage, label: data.label, detail: data.detail, status: data.status, tabId: data.tab_id, at: data.at });
+      } else if (ev === "security_notice") {
+        msg.meta.notices.push(data.message);
+        pushActivity({ stage: "security", label: "Security guard", detail: data.message, status: "blocked", at: data.at });
+      } else if (ev === "form_analysis") {
+        sarthi.analyzedFields = data.fields || [];
+        sarthi.vaultSuggestions = data.vault_bridge_suggestions || [];
+        sarthi.fillResults.clear();
+        wipeBridgeForOriginChange(sarthi.bridge, data.origin || sarthi.origin);
+        renderFieldsPane();
+      } else if (ev === "vault_bridge_request") {
+        sarthi.vaultSuggestions = data.suggestions || [];
+        renderFieldsPane();
+      } else if (ev === "tabs_compared") {
+        pushActivity({
+          stage: "compare",
+          label: "Tabs compared",
+          detail: `${data.application_tab_id} vs ${data.reference_tab_id} (${(data.guideline_facts?.required_documents || []).length} doc rules)`,
+          status: "done",
+          tabId: data.reference_tab_id,
+          at: data.at,
+        });
+      } else if (ev === "assistant_message") {
+        msg.content = data.text || "";
+        msg.meta.ai_used = Boolean(data.ai_used);
+        msg.meta.open_fields = sarthi.analyzedFields.length > 0;
+        renderMessages();
+      } else if (ev === "task_done") {
+        sarthi.activeTaskId = data.task_id || sarthi.activeTaskId;
+        if (data.summary && data.summary.total > 0) {
+          setSideTab("fields");
+        }
+      } else if (ev === "task_cancelled") {
+        msg.meta.notices.push(data.reason || "Stopped by user.");
+        pushActivity({ stage: "cancelled", label: "Task cancelled", detail: data.reason || "", status: "blocked", at: data.at });
+      } else if (ev === "task_error") {
+        msg.error = true;
+        msg.content = data.message || "Agent execution failed.";
+        pushActivity({ stage: "error", label: "Task error", detail: msg.content, status: "error", at: data.at });
+      }
+    });
+  } catch (err) {
+    const target = sarthi.messages[assistantIdx];
+    if (err.name === "AbortError") {
+      target.content = target.content || "Task stopped by user.";
+    } else {
+      target.error = true;
+      target.content = err.message || "Could not run agent task.";
+      if ($("sarthi-retry")) $("sarthi-retry").hidden = false;
+      pushActivity({ stage: "error", label: "Agent error", detail: err.message, status: "error" });
+    }
+  } finally {
+    const target = sarthi.messages[assistantIdx];
+    if (target) target.streaming = false;
+    sarthi.abortCtrl = null;
+    setStreamingUi(false);
     renderMessages();
-  } else if (ev === "follow_ups") {
-    msg.meta.follow_ups = data.items || [];
-  } else if (ev === "done") {
-    if (data.reply) msg.content = data.reply;
-    msg.meta.steps = data.steps || msg.meta.steps;
-    msg.meta.portal_url = data.portal_url || msg.meta.portal_url;
-    msg.meta.vault_match = data.vault_match || msg.meta.vault_match;
-    msg.meta.trace = data.trace || {};
-  } else if (ev === "error") {
-    msg.error = true;
-    msg.content = data.message || "AI service unavailable.";
-    $("sarthi-retry").hidden = false;
   }
 }
 
-/* ============================== browser panel ============================== */
+/* ============================== Browser Workspace ============================== */
 
 export async function checkBrowserStatus() {
   try {
     const data = await sApi("/api/sarthi/browser/status");
-    sarthiState.browserAvailable = Boolean(data.available);
-    sarthiState.browserReason = data.reason || "";
+    sarthi.browserAvailable = Boolean(data.available);
+    sarthi.browserReason = data.reason || "";
   } catch {
-    sarthiState.browserAvailable = false;
-    sarthiState.browserReason = "Could not probe browser service status.";
+    sarthi.browserAvailable = false;
+    sarthi.browserReason = "Could not probe browser service status.";
   }
-  renderBrowserStatusNote();
-}
-
-function renderBrowserStatusNote() {
   const note = $("br-unavailable");
-  const controls = $("br-controls");
-  if (!note || !controls) return;
-  if (!sarthiState.browserAvailable) {
+  if (!note) return;
+  if (!sarthi.browserAvailable) {
     note.hidden = false;
-    note.textContent = `Embedded Playwright browser is unavailable on this host: ${sarthiState.browserReason} External official links open safely in a new tab instead.`;
+    note.textContent = `Embedded Chromium is unavailable on this host: ${sarthi.browserReason}`;
   } else {
     note.hidden = true;
   }
@@ -400,220 +620,567 @@ function renderBrowserStatusNote() {
 export async function openUrlInBrowser(url) {
   const clean = safeUrl(url);
   if (!clean) {
-    sarthiState.toast("Blocked unsafe URL.");
+    sarthi.toast("Blocked unsafe URL.");
     return;
   }
-  setSideTab("browser");
-  setMobileView("browser");
+  setMobView("browser");
   if ($("br-url")) $("br-url").value = clean;
-
-  if (!sarthiState.getUser()) {
-    sarthiState.openAuth("login");
-    sarthiState.toast("Sign in to launch an isolated Sarthi browser session.");
+  if (!sarthi.getUser()) {
+    sarthi.openAuth("login");
+    sarthi.toast("Sign in to launch an isolated Sarthi browser session.");
     return;
   }
-  if (!sarthiState.browserAvailable) {
+  if (!sarthi.browserAvailable) {
     window.open(clean, "_blank", "noopener,noreferrer");
     return;
   }
-  if (!sarthiState.browserSessionId) {
+  if (!sarthi.sessionId) {
     await startBrowserSession(clean);
   } else {
-    await navigateBrowser(clean);
+    await navigateTab(clean, sarthi.activeTabId);
   }
 }
 
 async function startBrowserSession(initialUrl = "") {
-  if (!sarthiState.getUser()) {
-    sarthiState.openAuth("login");
+  if (!sarthi.getUser()) {
+    sarthi.openAuth("login");
     return;
   }
   const btn = $("br-start-btn");
   if (btn) btn.disabled = true;
   try {
-    const mobile = window.innerWidth <= 720;
+    const mobile = window.innerWidth <= 820;
     const snap = await sApi("/api/sarthi/browser/sessions", {
       method: "POST",
       body: { mobile, initial_url: initialUrl || undefined },
     });
-    sarthiState.browserSessionId = snap.session_id;
-    sarthiState.pendingApproval = null;
-    renderBrowserSnapshot(snap);
-    sarthiState.toast("Isolated browser session started.");
+    sarthi.sessionId = snap.session_id;
+    applyBrowserSnapshot(snap);
+    pushActivity({ stage: "browser", label: "Isolated browser started", detail: `Session ${snap.session_id.slice(0, 8)} · ${snap.tabs?.length || 1} tab(s)`, status: "done", tabId: snap.active_tab_id });
+    sarthi.toast("Isolated browser workspace ready.");
   } catch (err) {
-    sarthiState.toast(err.message);
+    sarthi.toast(err.message);
+    pushActivity({ stage: "error", label: "Browser start failed", detail: err.message, status: "error" });
   } finally {
     if (btn) btn.disabled = false;
   }
 }
 
-async function navigateBrowser(url) {
-  if (!sarthiState.browserSessionId) {
+async function createNewTab(url = "") {
+  if (!sarthi.sessionId) {
     await startBrowserSession(url);
     return;
   }
-  $("br-status-line").textContent = "Loading safely…";
   try {
-    const snap = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/navigate`, {
+    const snap = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/tabs`, {
+      method: "POST",
+      body: { url: url || undefined, activate: true },
+    });
+    sarthi.analyzedFields = [];
+    sarthi.fillResults.clear();
+    applyBrowserSnapshot(snap);
+    pushActivity({ stage: "tab", label: "New tab opened", detail: snap.tab_id, status: "done", tabId: snap.tab_id });
+  } catch (err) {
+    sarthi.toast(err.message);
+  }
+}
+
+async function activateTab(tabId) {
+  if (!sarthi.sessionId || tabId === sarthi.activeTabId) return;
+  try {
+    const snap = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/tabs/${encodeURIComponent(tabId)}/activate`, {
+      method: "POST",
+    });
+    sarthi.analyzedFields = [];
+    sarthi.fillResults.clear();
+    applyBrowserSnapshot(snap);
+    renderFieldsPane();
+  } catch (err) {
+    sarthi.toast(err.message);
+  }
+}
+
+async function closeTab(tabId) {
+  if (!sarthi.sessionId) return;
+  try {
+    const snap = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/tabs/${encodeURIComponent(tabId)}`, {
+      method: "DELETE",
+    });
+    sarthi.analyzedFields = [];
+    sarthi.fillResults.clear();
+    applyBrowserSnapshot(snap);
+    renderFieldsPane();
+  } catch (err) {
+    sarthi.toast(err.message);
+  }
+}
+
+async function navigateTab(url, tabId = sarthi.activeTabId) {
+  if (!sarthi.sessionId) {
+    await startBrowserSession(url);
+    return;
+  }
+  if ($("br-status-line")) $("br-status-line").textContent = "Validating URL & loading safely…";
+  try {
+    const snap = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/tabs/${encodeURIComponent(tabId)}/navigate`, {
       method: "POST",
       body: { url },
     });
-    sarthiState.pendingApproval = null;
-    renderBrowserSnapshot(snap);
+    sarthi.pendingApproval = null;
+    sarthi.analyzedFields = [];
+    sarthi.fillResults.clear();
+    applyBrowserSnapshot(snap);
+    renderFieldsPane();
+    pushActivity({ stage: "navigate", label: "Opened website", detail: `${snap.origin || url} (${snap.trust?.label || "Unverified"})`, status: "done", tabId: snap.tab_id });
   } catch (err) {
-    $("br-status-line").textContent = err.message;
-    sarthiState.toast(err.message);
+    if ($("br-status-line")) $("br-status-line").textContent = err.message;
+    sarthi.toast(err.message);
+    pushActivity({ stage: "blocked", label: "Navigation blocked", detail: err.message, status: "blocked", tabId });
   }
 }
 
-async function closeBrowserSession() {
-  if (!sarthiState.browserSessionId) return;
-  const sid = sarthiState.browserSessionId;
-  sarthiState.browserSessionId = null;
-  sarthiState.browserMeta = null;
-  sarthiState.pendingApproval = null;
-  try { await sApi(`/api/sarthi/browser/sessions/${sid}`, { method: "DELETE" }); } catch { /* ignore */ }
+async function inspectActiveForm() {
+  if (!sarthi.sessionId || !sarthi.activeTabId) {
+    sarthi.toast("Open a website tab first.");
+    return;
+  }
+  try {
+    const res = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/tabs/${encodeURIComponent(sarthi.activeTabId)}/inspect-form`, {
+      method: "POST",
+    });
+    const analysis = res.analysis || { fields: [], vault_bridge_suggestions: [] };
+    sarthi.analyzedFields = analysis.fields || [];
+    sarthi.vaultSuggestions = analysis.vault_bridge_suggestions || [];
+    sarthi.fillResults.clear();
+    wipeBridgeForOriginChange(sarthi.bridge, res.origin || sarthi.origin);
+    setSideTab("fields");
+    setMobView("fields");
+    renderFieldsPane();
+    pushActivity({ stage: "inspect", label: "Form inspected", detail: `${sarthi.analyzedFields.length} editable control(s) analyzed`, status: "done", tabId: res.tab_id });
+  } catch (err) {
+    sarthi.toast(err.message);
+  }
+}
+
+async function killBrowserSession() {
+  if (!sarthi.sessionId) return;
+  await stopCurrentExecution();
+  const sid = sarthi.sessionId;
+  sarthi.sessionId = null;
+  sarthi.activeTabId = "";
+  sarthi.tabs = [];
+  sarthi.origin = "";
+  sarthi.currentUrl = "";
+  sarthi.gates = [];
+  sarthi.downloads = [];
+  sarthi.analyzedFields = [];
+  sarthi.vaultSuggestions = [];
+  sarthi.fillResults.clear();
+  clearBridgeMemory(sarthi.bridge);
+  try { await sApi(`/api/sarthi/browser/sessions/${sid}/kill`, { method: "POST" }); } catch { /* ignore */ }
   renderBrowserIdle();
-  sarthiState.toast("Browser session terminated.");
+  renderFieldsPane();
+  pushActivity({ stage: "kill", label: "Session terminated", detail: "Browser context & temp files wiped.", status: "blocked" });
+  sarthi.toast("Browser session terminated and wiped.");
 }
 
 function renderBrowserIdle() {
-  $("br-start-btn").hidden = false;
-  $("br-close-btn").hidden = true;
-  $("br-viewport-wrap").hidden = true;
-  $("br-elements-wrap").hidden = true;
-  $("br-approval-box").hidden = true;
-  $("br-gates-box").hidden = true;
-  $("br-status-line").textContent = "No active browser session. Enter an official https:// URL and click Go.";
-  $("br-trust-badge").textContent = "Isolated";
-  $("br-trust-badge").className = "adm-pill";
+  if ($("br-idle-state")) $("br-idle-state").hidden = false;
+  if ($("br-viewport-wrap")) $("br-viewport-wrap").hidden = true;
+  if ($("br-close-btn")) $("br-close-btn").hidden = true;
+  if ($("br-trust-text")) $("br-trust-text").textContent = "Isolated";
+  if ($("br-trust-badge")) $("br-trust-badge").className = "sw-origin-pill";
+  if ($("br-trust-dot")) $("br-trust-dot").className = "sw-dot";
+  if ($("br-status-line")) $("br-status-line").textContent = "Idle · Zero shared cookies across users · DNS-rebinding proxy active";
+  if ($("sw-banners")) $("sw-banners").innerHTML = "";
+  if ($("sw-tab-list")) {
+    $("sw-tab-list").innerHTML = '<div class="sw-btab is-active" role="tab" aria-selected="true"><span class="sw-dot"></span><button type="button" class="sw-btab-title">New tab</button></div>';
+  }
 }
 
-function renderBrowserSnapshot(snap) {
-  sarthiState.browserMeta = snap;
-  $("br-start-btn").hidden = true;
-  $("br-close-btn").hidden = false;
-  $("br-viewport-wrap").hidden = false;
-  $("br-elements-wrap").hidden = false;
-  if (snap.current_url && snap.current_url !== "about:blank") {
-    $("br-url").value = snap.current_url;
-  }
-  const badge = $("br-trust-badge");
-  if (snap.is_gov_domain && snap.is_https) {
-    badge.textContent = "HTTPS · Official .gov.in/.nic.in";
-    badge.className = "adm-pill active";
-  } else if (snap.is_https) {
-    badge.textContent = "HTTPS · Non-gov site";
-    badge.className = "adm-pill cooldown";
-  } else {
-    badge.textContent = "Blank / Unverified";
-    badge.className = "adm-pill";
-  }
-  $("br-status-line").textContent = snap.title
-    ? `${snap.title} · TTL ${Math.round((snap.ttl_remaining_seconds || 0) / 60)} min`
-    : (snap.current_url || "Ready");
-  if (snap.screenshot_jpeg_b64) {
+function applyBrowserSnapshot(snap) {
+  sarthi.activeTabId = snap.active_tab_id || snap.tab_id || "";
+  sarthi.tabs = snap.tabs || [];
+  sarthi.currentUrl = snap.current_url || "about:blank";
+  sarthi.origin = snap.origin || "";
+  sarthi.trust = snap.trust || null;
+  sarthi.gates = snap.gates || [];
+  sarthi.downloads = snap.downloads || [];
+  sarthi.blockedEvents = snap.blocked_events || [];
+  sarthi.manualControl = Boolean(snap.manual_control);
+  wipeBridgeForOriginChange(sarthi.bridge, sarthi.origin);
+
+  const hasPage = sarthi.currentUrl && sarthi.currentUrl !== "about:blank";
+  if ($("br-idle-state")) $("br-idle-state").hidden = Boolean(hasPage && snap.screenshot_jpeg_b64);
+  if ($("br-viewport-wrap")) $("br-viewport-wrap").hidden = !(hasPage && snap.screenshot_jpeg_b64);
+  if ($("br-close-btn")) $("br-close-btn").hidden = false;
+
+  if (snap.screenshot_jpeg_b64 && $("br-img")) {
     $("br-img").src = `data:image/jpeg;base64,${snap.screenshot_jpeg_b64}`;
   }
+  if ($("br-url") && hasPage) $("br-url").value = sarthi.currentUrl;
 
-  sarthiState.manualControl = Boolean(snap.manual_control);
+  const tKind = sarthi.trust?.kind || "";
+  const tCls = trustClass(tKind);
+  if ($("br-trust-badge")) $("br-trust-badge").className = `sw-origin-pill ${tCls}`;
+  if ($("br-trust-dot")) $("br-trust-dot").className = `sw-dot ${tCls}`;
+  if ($("br-trust-text")) $("br-trust-text").textContent = sarthi.trust?.label || "Isolated";
+
+  if ($("br-status-line")) {
+    const mins = Math.max(0, Math.round((snap.ttl_remaining_seconds || 0) / 60));
+    $("br-status-line").textContent = `${sarthi.origin || "about:blank"} · ${sarthi.activeTabId} · TTL ${mins}m`;
+  }
   if ($("br-manual-btn")) {
-    $("br-manual-btn").textContent = sarthiState.manualControl ? "Return control to Sarthi" : "Take manual control";
-    $("br-manual-btn").classList.toggle("is-active", sarthiState.manualControl);
+    $("br-manual-btn").classList.toggle("is-active", sarthi.manualControl);
+    $("br-manual-btn").textContent = sarthi.manualControl ? "Manual ON" : "Manual";
+  }
+  if ($("br-frame-wrap")) {
+    $("br-frame-wrap").classList.toggle("manual-mode", sarthi.manualControl);
   }
 
-  // Detected CAPTCHA / OTP / payment / declaration gates
-  const gates = snap.gates || [];
-  const gatesBox = $("br-gates-box");
-  if (gates.length) {
-    gatesBox.hidden = false;
-    gatesBox.innerHTML = gates.map((g) => `<p><strong>${escHtml(g.kind.toUpperCase())}:</strong> ${escHtml(g.message)}</p>`).join("");
-  } else {
-    gatesBox.hidden = true;
-    gatesBox.innerHTML = "";
+  // Downloads toggle
+  const dlBtn = $("br-dl-toggle");
+  if (dlBtn) {
+    dlBtn.hidden = sarthi.downloads.length === 0;
+    dlBtn.textContent = `Downloads (${sarthi.downloads.length})`;
   }
 
-  // Approval banner
-  const appBox = $("br-approval-box");
-  if (sarthiState.pendingApproval) {
-    appBox.hidden = false;
-    $("br-approval-text").textContent = sarthiState.pendingApproval.reason;
-  } else {
-    appBox.hidden = true;
-  }
-
-  // Interactive elements list
-  const elsHost = $("br-elements");
-  const elements = snap.elements || [];
-  const vaultDocs = sarthiState.getVaultDocs() || [];
-  if (!elements.length) {
-    elsHost.innerHTML = '<p class="muted small">No interactive controls detected yet.</p>';
-  } else {
-    elsHost.innerHTML = elements.slice(0, 30).map((el) => {
-      const warnTag = el.requires_approval ? ' <span class="adm-pill disabled">Approval req</span>' : (el.sensitive_field ? ' <span class="adm-pill cooldown">Sensitive</span>' : "");
-      if (el.tag === "input" && el.type === "file") {
-        const opts = vaultDocs.map((d) => `<option value="${d.id}">${escHtml(d.label)}</option>`).join("");
-        return `<div class="br-el-row">
-          <span class="br-el-lbl">#${el.ref} File: ${escHtml(el.label)}${warnTag}</span>
-          ${vaultDocs.length
-            ? `<select class="br-vault-sel" data-for-ref="${el.ref}">${opts}</select>
-               <button type="button" class="link-btn" data-br-upload="${el.ref}">Attach approved</button>`
-            : '<span class="muted small">No Vault docs saved</span>'}
-        </div>`;
-      }
-      if (el.tag === "input" || el.tag === "textarea" || el.tag === "select") {
-        return `<div class="br-el-row">
-          <span class="br-el-lbl">#${el.ref} ${escHtml(el.tag)}: ${escHtml(el.label)}${warnTag}</span>
-          <input type="${el.type === "password" ? "password" : "text"}" class="br-fill-inp" data-fill-inp="${el.ref}" placeholder="Enter value" />
-          <button type="button" class="link-btn" data-br-fill="${el.ref}">Fill</button>
-        </div>`;
-      }
-      return `<div class="br-el-row">
-        <span class="br-el-lbl">#${el.ref} ${escHtml(el.tag)}: ${escHtml(el.label)}${warnTag}</span>
-        <button type="button" class="link-btn" data-br-click="${el.ref}">Click</button>
+  // Tab strip
+  const tabList = $("sw-tab-list");
+  if (tabList) {
+    tabList.innerHTML = sarthi.tabs.map((t) => {
+      const tc = trustClass(t.trust?.kind || "");
+      const title = t.title || shortHost(t.url);
+      return `<div class="sw-btab ${t.active ? "is-active" : ""}" role="tab" aria-selected="${t.active ? "true" : "false"}" title="${escHtml(t.url)}">
+        <span class="sw-dot ${tc}"></span>
+        <button type="button" class="sw-btab-title" data-sw-tab="${escHtml(t.tab_id)}">${escHtml(title)}</button>
+        <button type="button" class="sw-btab-close" data-sw-tab-close="${escHtml(t.tab_id)}" aria-label="Close tab">×</button>
       </div>`;
     }).join("");
   }
 
-  // Action log
-  const logHost = $("br-action-log");
-  const logs = [...(snap.action_log || [])].reverse().slice(0, 12);
-  logHost.innerHTML = logs.length
-    ? logs.map((l) => `<div class="adm-log-row"><span class="mono small">${escHtml(l.action)}</span> <span class="small ${l.status === "blocked" ? "adm-err" : "muted"}">${escHtml(l.detail)}</span></div>`).join("")
-    : '<p class="muted small">No actions yet.</p>';
+  renderBanners();
 }
 
-/* ============================== layout / tabs ============================== */
+function renderBanners() {
+  const host = $("sw-banners");
+  if (!host) return;
+  const parts = [];
+  if (sarthi.gates.length) {
+    for (const g of sarthi.gates) {
+      parts.push(`<div class="sw-banner warn"><span><strong>${escHtml(g.kind.toUpperCase())}:</strong> ${escHtml(g.message)}</span></div>`);
+    }
+  }
+  if (sarthi.pendingApproval) {
+    parts.push(`<div class="sw-banner warn">
+      <span>${escHtml(sarthi.pendingApproval.reason)}</span>
+      <span class="sw-nav-group">
+        <button type="button" class="sw-icon-btn is-primary" id="br-approve-btn">Approve</button>
+        <button type="button" class="sw-icon-btn" id="br-cancel-approval-btn">Cancel</button>
+      </span>
+    </div>`);
+  }
+  host.innerHTML = parts.join("");
+  $("br-approve-btn")?.addEventListener("click", executePendingApproval);
+  $("br-cancel-approval-btn")?.addEventListener("click", () => {
+    sarthi.pendingApproval = null;
+    renderBanners();
+  });
+}
+
+async function executePendingApproval() {
+  const p = sarthi.pendingApproval;
+  if (!p || !sarthi.sessionId) return;
+  sarthi.pendingApproval = null;
+  renderBanners();
+  try {
+    const snap = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/click`, {
+      method: "POST",
+      body: {
+        tab_id: p.tabId,
+        expected_origin: p.origin,
+        ref: p.ref,
+        user_confirmed: true,
+      },
+    });
+    applyBrowserSnapshot(snap);
+    pushActivity({ stage: "approved", label: "Approved action executed", detail: `Ref #${p.ref} on ${p.origin}`, status: "done", tabId: p.tabId });
+  } catch (err) {
+    sarthi.toast(err.message);
+  }
+}
+
+/* ============================== Fields & Zero-Knowledge Vault Bridge ============================== */
+
+function renderFieldsPane() {
+  const countBadge = $("sw-fields-count");
+  const metaEl = $("sw-fields-meta");
+  const tableWrap = $("sw-field-table-wrap");
+  const bridgeHost = $("sw-vault-bridge-host");
+  const approveSafeBtn = $("sw-approve-safe-btn");
+  const fillBtn = $("sw-fill-approved-btn");
+
+  const allowProfile = Boolean($("sarthi-allow-profile")?.checked);
+  const rows = resolvePreviewRows({
+    fields: sarthi.analyzedFields,
+    allowProfile,
+    bridgeState: sarthi.bridge,
+    currentOrigin: sarthi.origin,
+  });
+
+  if (countBadge) countBadge.textContent = String(rows.length);
+
+  // Render Zero-Knowledge Vault Bridge consent card
+  if (bridgeHost) {
+    const zkStatus = getVaultBridgeSummary();
+    const activeGrantsHtml = sarthi.bridge.activeGrants.map((g) => `
+      <div class="sw-banner ok" style="margin-top:6px">
+        <span>Active grant: <strong>${escHtml(g.label)}</strong> (${escHtml(g.field_keys.join(", "))}) pinned to <code>${escHtml(g.origin)}</code></span>
+        <span class="sw-nav-group">
+          <button type="button" class="sw-chip" data-sw-copy-env="${escHtml(g.grant_jti)}">Copy Ext Envelope</button>
+          <button type="button" class="sw-text-btn danger" data-sw-revoke="${escHtml(g.grant_jti)}">Revoke</button>
+        </span>
+      </div>`).join("");
+
+    if (sarthi.vaultSuggestions.length && sarthi.origin) {
+      const sug = sarthi.vaultSuggestions[0];
+      const matchingDocs = zkStatus.docs.filter((d) => d.document_type_id === sug.document_type_id);
+      const allDocs = matchingDocs.length ? matchingDocs : zkStatus.docs;
+      const docOptions = allDocs.map((d) => `<option value="${escHtml(d.doc_uuid)}">${escHtml(d.label)}</option>`).join("");
+      const fieldChecks = (sug.requested_fields || []).map((fk) => `
+        <label class="sw-check"><input type="checkbox" data-sw-vb-field value="${escHtml(fk)}" checked /> <span>${escHtml(fk)}</span></label>`).join("");
+
+      bridgeHost.innerHTML = `
+        <div class="sw-bridge-card">
+          <h3>Zero-Knowledge Vault Bridge consent</h3>
+          <p>Your <strong>${escHtml(sug.document_name)}</strong> may contain requested information. Share only the selected fields with <code>${escHtml(sarthi.origin)}</code>? AI consent and Vault consent remain separate.</p>
+          ${!zkStatus.signedIn
+            ? '<p class="small">Sign in and unlock your Zero-Knowledge Vault to use document fields.</p>'
+            : !zkStatus.unlocked
+              ? '<p class="small">Vault is locked. Open the <strong>Vault</strong> tab to unlock your Zero-Knowledge Keyring in memory first.</p>'
+              : !allDocs.length
+                ? '<p class="small">No unlocked Vault documents found yet. You can still type values manually below.</p>'
+                : `
+                  <div class="sw-bridge-row">
+                    <select class="sw-select" id="sw-vb-doc">${docOptions}</select>
+                    <button type="button" class="sw-icon-btn is-teal" id="sw-vb-approve">Approve selected fields</button>
+                  </div>
+                  <div class="sw-bridge-row">${fieldChecks}</div>
+                  <p class="small" style="color:#7086a2">Single-use origin-pinned grant (120s). Approved values are relayed transiently in RAM to type into the target tab (never logged or sent to AI). For zero-server-relay external autofill, copy the MV3 Extension Envelope.</p>
+                `}
+          ${activeGrantsHtml}
+        </div>`;
+    } else if (activeGrantsHtml) {
+      bridgeHost.innerHTML = activeGrantsHtml;
+    } else {
+      bridgeHost.innerHTML = "";
+    }
+  }
+
+  // Bind Vault Bridge grant button
+  $("sw-vb-approve")?.addEventListener("click", async () => {
+    const docSel = $("sw-vb-doc");
+    const docUuid = docSel ? docSel.value : "";
+    if (!docUuid || !sarthi.origin) return;
+    const reqFields = [...document.querySelectorAll("[data-sw-vb-field]:checked")].map((el) => el.value);
+    if (!reqFields.length) {
+      sarthi.toast("Select at least one field to release.");
+      return;
+    }
+    const label = docSel.options[docSel.selectedIndex]?.text || "Vault document";
+    try {
+      await approveAndRedeemVaultDoc({
+        bridgeState: sarthi.bridge,
+        docUuid,
+        docLabel: label,
+        destinationOrigin: sarthi.origin,
+        requestedFields: reqFields,
+      });
+      pushActivity({ stage: "vault_bridge", label: "Vault Bridge approved", detail: `Released ${reqFields.join(", ")} for ${sarthi.origin}`, status: "done", tabId: sarthi.activeTabId });
+      sarthi.toast("Selected Vault fields decrypted in RAM for preview.");
+      renderFieldsPane();
+    } catch (err) {
+      sarthi.toast(err.message);
+      pushActivity({ stage: "vault_bridge", label: "Vault Bridge denied", detail: err.message, status: "blocked" });
+    }
+  });
+
+  if (!tableWrap) return;
+  if (!rows.length) {
+    if (metaEl) metaEl.textContent = "Inspect a page to analyze its form fields.";
+    if (approveSafeBtn) approveSafeBtn.disabled = true;
+    if (fillBtn) fillBtn.disabled = true;
+    tableWrap.innerHTML = '<p class="small" style="padding:16px;color:#7086a2">No editable form fields detected yet. Open a form tab and click Inspect form.</p>';
+    return;
+  }
+
+  const readyCount = rows.filter((r) => r.canApprove && r.decision === "approve").length;
+  const blockedCount = rows.filter((r) => r.hard_blocked).length;
+  const missingCount = rows.filter((r) => r.resolvedStatus === "missing").length;
+  if (metaEl) metaEl.textContent = `${rows.length} fields · ${readyCount} approved · ${missingCount} missing · ${blockedCount} blocked`;
+  if (approveSafeBtn) approveSafeBtn.disabled = !rows.some((r) => r.canApprove && r.resolvedStatus === "ready");
+  if (fillBtn) fillBtn.disabled = readyCount === 0;
+
+  tableWrap.innerHTML = `
+    <table class="sw-field-table">
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Value / Edit</th>
+          <th>Source</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((r) => {
+          const fillRes = sarthi.fillResults.get(r.ref);
+          const statusCls = fillRes
+            ? (fillRes.status === "filled_verified" ? "verified" : (fillRes.status === "blocked" ? "blocked" : "approval"))
+            : (r.hard_blocked ? "blocked" : r.resolvedStatus === "ready" ? "ready" : (r.resolvedStatus === "missing" || r.resolvedStatus === "ask_user" ? "missing" : "approval"));
+          const statusLabel = fillRes
+            ? fillRes.status.replace(/_/g, " ")
+            : (r.hard_blocked ? "Blocked" : r.resolvedStatus.replace(/_/g, " "));
+          const isApproved = r.decision === "approve" && r.canApprove;
+          const rowCls = r.hard_blocked ? "is-blocked" : (isApproved ? "is-approved" : "");
+          return `<tr class="${rowCls}" data-ref="${r.ref}">
+            <td>
+              <div>${escHtml(r.label)}</div>
+              ${r.section_heading ? `<div class="small" style="color:#7086a2">${escHtml(r.section_heading)}</div>` : ""}
+            </td>
+            <td>
+              ${r.hard_blocked
+                ? `<span class="small" style="color:#f87171">${escHtml(r.approval_reason || "Manual only")}</span>`
+                : `<input type="text" class="sw-val-input" data-sw-edit="${r.ref}" value="${escHtml(r.resolvedValue && r.revealed ? r.resolvedValue : "")}" placeholder="${escHtml(r.displayValue)}" aria-label="Value for ${escHtml(r.label)}" />
+                   ${r.resolvedValue ? `<button type="button" class="sw-text-btn" data-sw-reveal="${r.ref}">${r.revealed ? "Hide" : "Show"}</button>` : ""}`}
+            </td>
+            <td><span class="sw-pill">${escHtml(r.resolvedSource)}</span></td>
+            <td><span class="sw-pill ${statusCls}">${escHtml(statusLabel)}</span></td>
+            <td>
+              ${r.hard_blocked
+                ? '<span class="small" style="color:#7086a2">Manual</span>'
+                : `<label class="sw-check"><input type="checkbox" data-sw-approve="${r.ref}" ${isApproved ? "checked" : ""} ${r.canApprove ? "" : "disabled"} /> <span>Fill</span></label>`}
+            </td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+
+  renderDownloads();
+}
+
+function renderDownloads() {
+  const host = $("sw-downloads-host");
+  if (!host) return;
+  if (!sarthi.downloads.length || !sarthi.sessionId) {
+    host.hidden = true;
+    host.innerHTML = "";
+    return;
+  }
+  host.hidden = false;
+  host.innerHTML = `
+    <div class="sw-bridge-card" style="border-color:rgba(148,179,209,.28)">
+      <h3 style="color:#e6eef7">Session downloads (auto-wiped on close)</h3>
+      ${sarthi.downloads.map((d) => `
+        <div class="sw-bridge-row" style="justify-content:space-between">
+          <span class="small">${escHtml(d.filename)} (${Math.max(1, Math.round(d.size_bytes / 1024))} KB)</span>
+          <a class="sw-text-btn" href="/api/sarthi/browser/sessions/${encodeURIComponent(sarthi.sessionId)}/downloads/${encodeURIComponent(d.download_id)}" download="${escHtml(d.filename)}">Download</a>
+        </div>`).join("")}
+    </div>`;
+}
+
+async function executeApprovedFills() {
+  if (!sarthi.sessionId || !sarthi.activeTabId || !sarthi.origin) return;
+  const allowProfile = Boolean($("sarthi-allow-profile")?.checked);
+  const rows = resolvePreviewRows({
+    fields: sarthi.analyzedFields,
+    allowProfile,
+    bridgeState: sarthi.bridge,
+    currentOrigin: sarthi.origin,
+  });
+  const assignments = buildApprovedFillPayload(rows);
+  if (!assignments.length) {
+    sarthi.toast("No fields are approved with values to fill.");
+    return;
+  }
+  if (!sarthi.activeTaskId) {
+    // Ensure a tracked task exists for permission audit/stop semantics.
+    await runAgentTask("Prepare field fill approvals on this tab.");
+  }
+  const taskId = sarthi.activeTaskId;
+  if (!taskId) return;
+
+  pushActivity({ stage: "execute", label: `Filling ${assignments.length} approved field(s)`, detail: `${sarthi.activeTabId} · ${sarthi.origin}`, status: "running", tabId: sarthi.activeTabId });
+  try {
+    const res = await sApi(`/api/sarthi/agent/tasks/${encodeURIComponent(taskId)}/execute-fills`, {
+      method: "POST",
+      body: {
+        session_id: sarthi.sessionId,
+        tab_id: sarthi.activeTabId,
+        expected_origin: sarthi.origin,
+        assignments,
+        user_approved: true,
+        allow_profile: allowProfile,
+        allow_vault: sarthi.bridge.activeGrants.length > 0,
+        idempotency_key: makeIdemKey("fill"),
+      },
+    });
+    for (const r of res.results || []) {
+      sarthi.fillResults.set(r.ref, r);
+    }
+    if (res.snapshot) applyBrowserSnapshot(res.snapshot);
+    renderFieldsPane();
+    const sum = res.summary || {};
+    pushActivity({
+      stage: "verify",
+      label: `Verified ${sum.filled_verified || 0}/${sum.total || assignments.length} field(s)`,
+      detail: sum.blocked ? `${sum.blocked} blocked for safety.` : "Review form and submit manually.",
+      status: "done",
+      tabId: sarthi.activeTabId,
+    });
+    sarthi.toast(`Filled & verified ${sum.filled_verified || 0} field(s). Review and submit manually.`);
+  } catch (err) {
+    sarthi.toast(err.message);
+    pushActivity({ stage: "error", label: "Fill failed", detail: err.message, status: "error" });
+  }
+}
+
+/* ============================== Tabs, Mobile & Resizer ============================== */
 
 function setSideTab(which) {
-  sarthiState.activeSideTab = which;
+  sarthi.activeSideTab = which;
   document.querySelectorAll("[data-sarthi-sidetab]").forEach((btn) => {
     const active = btn.dataset.sarthiSidetab === which;
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", String(active));
   });
-  if ($("sarthi-browser-pane")) $("sarthi-browser-pane").hidden = which !== "browser";
+  if ($("sarthi-agent-pane")) $("sarthi-agent-pane").hidden = which !== "agent";
+  if ($("sarthi-fields-pane")) $("sarthi-fields-pane").hidden = which !== "fields";
   if ($("sarthi-reader-pane")) $("sarthi-reader-pane").hidden = which !== "reader";
 }
 
-function setMobileView(view) {
-  sarthiState.mobileView = view;
+function setMobView(view) {
+  sarthi.mobView = view;
   const shell = $("sarthi-shell");
-  if (shell) shell.dataset.mobileView = view;
-  document.querySelectorAll("[data-sarthi-mob]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.sarthiMob === view);
+  if (shell) shell.dataset.mob = view;
+  document.querySelectorAll("[data-sw-mob]").forEach((btn) => {
+    const active = btn.dataset.swMob === view;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
   });
-  if (view === "browser") setSideTab("browser");
+  if (view === "agent") setSideTab("agent");
+  if (view === "fields") setSideTab("fields");
   if (view === "reader") setSideTab("reader");
+  if (view === "activity") toggleActivity(true);
 }
 
-function initSplitResizer() {
+function initResizer() {
   const handle = $("sarthi-resizer");
-  const shell = $("sarthi-split");
-  if (!handle || !shell) return;
-  const saved = Number(localStorage.getItem("samajh_sarthi_split") || 0);
-  if (saved >= 35 && saved <= 70) {
-    shell.style.setProperty("--chat-fr", `${saved}%`);
+  const main = $("sarthi-split");
+  if (!handle || !main) return;
+  const saved = Number(localStorage.getItem("samajh_sarthi_browser_pct") || 0);
+  if (saved >= 40 && saved <= 76) {
+    main.style.setProperty("--sw-browser-pct", `${saved}%`);
   }
   let dragging = false;
   handle.addEventListener("pointerdown", (e) => {
@@ -622,33 +1189,128 @@ function initSplitResizer() {
   });
   handle.addEventListener("pointermove", (e) => {
     if (!dragging) return;
-    const rect = shell.getBoundingClientRect();
+    const rect = main.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const pct = Math.max(35, Math.min(70, ((e.clientX - rect.left) / rect.width) * 100));
-    shell.style.setProperty("--chat-fr", `${pct.toFixed(1)}%`);
-    localStorage.setItem("samajh_sarthi_split", pct.toFixed(1));
+    const pct = Math.max(40, Math.min(76, ((e.clientX - rect.left) / rect.width) * 100));
+    main.style.setProperty("--sw-browser-pct", `${pct.toFixed(1)}%`);
+    localStorage.setItem("samajh_sarthi_browser_pct", pct.toFixed(1));
   });
   handle.addEventListener("pointerup", () => { dragging = false; });
+  handle.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const cur = parseFloat(getComputedStyle(main).getPropertyValue("--sw-browser-pct")) || 62;
+    const next = Math.max(40, Math.min(76, cur + (e.key === "ArrowRight" ? 2 : -2)));
+    main.style.setProperty("--sw-browser-pct", `${next}%`);
+    localStorage.setItem("samajh_sarthi_browser_pct", String(next));
+  });
 }
 
-/* ============================== init ============================== */
+/* ============================== Init ============================== */
 
 export function initSarthi(deps) {
-  Object.assign(sarthiState, deps);
+  Object.assign(sarthi, deps);
   if (!$("sarthi-form")) return;
 
-  initSplitResizer();
+  initResizer();
   checkBrowserStatus();
   renderMessages();
+  renderActivity();
 
-  $("sarthi-new-btn")?.addEventListener("click", startNewConversation);
-  $("sarthi-stop")?.addEventListener("click", () => {
-    if (sarthiState.abortCtrl) sarthiState.abortCtrl.abort();
-  });
-  $("sarthi-retry")?.addEventListener("click", () => {
-    if (sarthiState.lastUserMsg) sendSarthiMessage(sarthiState.lastUserMsg);
+  // Browser toolbar & tabs
+  $("br-start-btn")?.addEventListener("click", () => startBrowserSession($("br-url")?.value.trim() || ""));
+  $("br-close-btn")?.addEventListener("click", killBrowserSession);
+  $("sw-new-tab-btn")?.addEventListener("click", () => createNewTab(""));
+  $("br-inspect-btn")?.addEventListener("click", inspectActiveForm);
+  $("br-dl-toggle")?.addEventListener("click", () => { setSideTab("fields"); setMobView("fields"); renderDownloads(); });
+  $("br-url-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const u = $("br-url")?.value.trim() || "";
+    if (!u) return;
+    navigateTab(u, sarthi.activeTabId);
   });
 
+  $("br-back-btn")?.addEventListener("click", async () => {
+    if (!sarthi.sessionId) return;
+    try { applyBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/history`, { method: "POST", body: { tab_id: sarthi.activeTabId, action: "back" } })); } catch (err) { sarthi.toast(err.message); }
+  });
+  $("br-fwd-btn")?.addEventListener("click", async () => {
+    if (!sarthi.sessionId) return;
+    try { applyBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/history`, { method: "POST", body: { tab_id: sarthi.activeTabId, action: "forward" } })); } catch (err) { sarthi.toast(err.message); }
+  });
+  $("br-reload-btn")?.addEventListener("click", async () => {
+    if (!sarthi.sessionId) return;
+    try { applyBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/history`, { method: "POST", body: { tab_id: sarthi.activeTabId, action: "reload" } })); } catch (err) { sarthi.toast(err.message); }
+  });
+  $("br-scroll-up")?.addEventListener("click", async () => {
+    if (!sarthi.sessionId) return;
+    try { applyBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/scroll`, { method: "POST", body: { tab_id: sarthi.activeTabId, direction: "up" } })); } catch (err) { sarthi.toast(err.message); }
+  });
+  $("br-scroll-down")?.addEventListener("click", async () => {
+    if (!sarthi.sessionId) return;
+    try { applyBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/scroll`, { method: "POST", body: { tab_id: sarthi.activeTabId, direction: "down" } })); } catch (err) { sarthi.toast(err.message); }
+  });
+  $("br-manual-btn")?.addEventListener("click", async () => {
+    if (!sarthi.sessionId) return;
+    try {
+      const meta = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/manual`, {
+        method: "POST",
+        body: { enabled: !sarthi.manualControl },
+      });
+      sarthi.manualControl = Boolean(meta.manual_control);
+      if (sarthi.manualControl && sarthi.streaming) stopCurrentExecution();
+      $("br-manual-btn").classList.toggle("is-active", sarthi.manualControl);
+      $("br-manual-btn").textContent = sarthi.manualControl ? "Manual ON" : "Manual";
+      $("br-frame-wrap")?.classList.toggle("manual-mode", sarthi.manualControl);
+      pushActivity({ stage: "control", label: sarthi.manualControl ? "Manual control enabled" : "Control returned to Sarthi", status: "done", tabId: sarthi.activeTabId });
+    } catch (err) { sarthi.toast(err.message); }
+  });
+
+  // Tab strip delegation
+  $("sw-tab-list")?.addEventListener("click", (e) => {
+    const closeBtn = e.target.closest("[data-sw-tab-close]");
+    if (closeBtn) {
+      closeTab(closeBtn.dataset.swTabClose);
+      return;
+    }
+    const openBtn = e.target.closest("[data-sw-tab]");
+    if (openBtn) activateTab(openBtn.dataset.swTab);
+  });
+
+  // Click inside live browser viewport (manual control takeover)
+  $("br-img")?.addEventListener("click", async (e) => {
+    if (!sarthi.sessionId || !sarthi.activeTabId) return;
+    const rect = e.target.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 1280;
+    const y = ((e.clientY - rect.top) / rect.height) * 800;
+    try {
+      const res = await sApi(`/api/sarthi/browser/sessions/${sarthi.sessionId}/click`, {
+        method: "POST",
+        body: { tab_id: sarthi.activeTabId, expected_origin: sarthi.origin, x, y, user_confirmed: sarthi.manualControl },
+      });
+      if (res.approval_required) {
+        sarthi.pendingApproval = { kind: "click", ref: res.element?.ref, reason: res.reason, tabId: sarthi.activeTabId, origin: sarthi.origin };
+        renderBanners();
+      } else {
+        applyBrowserSnapshot(res);
+      }
+    } catch (err) { sarthi.toast(err.message); }
+  });
+
+  // Quick official links in empty state
+  document.getElementById("panel-sarthi")?.addEventListener("click", (e) => {
+    const openBr = e.target.closest("[data-open-browser]");
+    if (openBr) {
+      openUrlInBrowser(openBr.dataset.openBrowser);
+      return;
+    }
+    const openFields = e.target.closest("[data-sw-open-fields]");
+    if (openFields) {
+      setSideTab("fields");
+      setMobView("fields");
+    }
+  });
+
+  // Agent composer & Stop
   $("sarthi-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const inp = $("sarthi-input");
@@ -657,15 +1319,20 @@ export function initSarthi(deps) {
     inp.value = "";
     sendSarthiMessage(val);
   });
-
   $("sarthi-input").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       $("sarthi-form").requestSubmit();
     }
   });
+  $("sarthi-stop")?.addEventListener("click", stopCurrentExecution);
+  $("sw-activity-stop")?.addEventListener("click", stopCurrentExecution);
+  $("sarthi-retry")?.addEventListener("click", () => {
+    if (sarthi.lastUserMsg) sendSarthiMessage(sarthi.lastUserMsg);
+  });
+  $("sarthi-allow-profile")?.addEventListener("change", () => renderFieldsPane());
 
-  // Attachment extraction (local first, no cloud call on upload).
+  // Local attachment scanning
   $("sarthi-attach-btn")?.addEventListener("click", () => $("sarthi-file-input")?.click());
   $("sarthi-file-input")?.addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -674,209 +1341,137 @@ export function initSarthi(deps) {
     fd.append("file", file, file.name);
     try {
       const data = await sApi("/api/sarthi/attachments/extract", { method: "POST", body: fd });
-      sarthiState.attachment = data;
+      sarthi.attachment = data;
       renderAttachmentChip();
-      sarthiState.toast(`Attached ${data.filename} (scanned locally).`);
-    } catch (err) {
-      sarthiState.toast(err.message);
-    } finally {
-      e.target.value = "";
+      sarthi.toast(`Attached ${data.filename} (scanned locally).`);
+    } catch (err) { sarthi.toast(err.message); }
+    finally { e.target.value = ""; }
+  });
+
+  // Messages delegated actions
+  $("sarthi-messages")?.addEventListener("click", async (e) => {
+    const promptBtn = e.target.closest("[data-sarthi-prompt]");
+    if (promptBtn) { sendSarthiMessage(promptBtn.dataset.sarthiPrompt); return; }
+    const copyBtn = e.target.closest("[data-copy-msg]");
+    if (copyBtn) {
+      const m = sarthi.messages[Number(copyBtn.dataset.copyMsg)];
+      if (m?.content) try { await navigator.clipboard.writeText(m.content); sarthi.toast("Copied."); } catch { /* ignore */ }
+      return;
+    }
+    const speakBtn = e.target.closest("[data-speak-msg]");
+    if (speakBtn) {
+      const m = sarthi.messages[Number(speakBtn.dataset.speakMsg)];
+      if (m?.content) sarthi.speak(m.content);
     }
   });
 
-  // Conversation list actions
+  // Fields pane delegation (approve / edit / reveal / revoke / copy envelope)
+  $("sw-fields-scroll")?.addEventListener("click", async (e) => {
+    const revBtn = e.target.closest("[data-sw-reveal]");
+    if (revBtn) {
+      const ref = Number(revBtn.dataset.swReveal);
+      const cur = sarthi.bridge.fieldDecisions[ref] || {};
+      sarthi.bridge.fieldDecisions[ref] = { ...cur, revealed: !cur.revealed };
+      renderFieldsPane();
+      return;
+    }
+    const revokeBtn = e.target.closest("[data-sw-revoke]");
+    if (revokeBtn) {
+      await revokeGrantAndPurgeFields(sarthi.bridge, revokeBtn.dataset.swRevoke);
+      pushActivity({ stage: "revoked", label: "Vault grant revoked", detail: "Released fields wiped from memory.", status: "blocked" });
+      sarthi.toast("Vault grant revoked and values wiped.");
+      renderFieldsPane();
+      return;
+    }
+    const copyEnvBtn = e.target.closest("[data-sw-copy-env]");
+    if (copyEnvBtn) {
+      const g = sarthi.bridge.activeGrants.find((x) => x.grant_jti === copyEnvBtn.dataset.swCopyEnv);
+      if (g?.envelope_json) {
+        try { await navigator.clipboard.writeText(g.envelope_json); sarthi.toast("MV3 Extension envelope copied."); } catch { sarthi.toast("Clipboard unavailable."); }
+      }
+    }
+  });
+
+  $("sw-fields-scroll")?.addEventListener("change", (e) => {
+    const chk = e.target.closest("[data-sw-approve]");
+    if (chk) {
+      const ref = Number(chk.dataset.swApprove);
+      const cur = sarthi.bridge.fieldDecisions[ref] || {};
+      sarthi.bridge.fieldDecisions[ref] = { ...cur, action: chk.checked ? "approve" : "skip" };
+      renderFieldsPane();
+    }
+  });
+
+  $("sw-fields-scroll")?.addEventListener("input", (e) => {
+    const inp = e.target.closest("[data-sw-edit]");
+    if (inp) {
+      const ref = Number(inp.dataset.swEdit);
+      const cur = sarthi.bridge.fieldDecisions[ref] || {};
+      sarthi.bridge.fieldDecisions[ref] = {
+        ...cur,
+        customValue: inp.value,
+        action: inp.value.trim() ? "approve" : "skip",
+        revealed: true,
+      };
+      const fillBtn = $("sw-fill-approved-btn");
+      if (fillBtn) fillBtn.disabled = false;
+    }
+  });
+
+  $("sw-approve-safe-btn")?.addEventListener("click", () => {
+    const allowProfile = Boolean($("sarthi-allow-profile")?.checked);
+    const rows = resolvePreviewRows({ fields: sarthi.analyzedFields, allowProfile, bridgeState: sarthi.bridge, currentOrigin: sarthi.origin });
+    for (const r of rows) {
+      if (r.canApprove && r.resolvedStatus === "ready" && !r.hard_blocked) {
+        sarthi.bridge.fieldDecisions[r.ref] = { ...(sarthi.bridge.fieldDecisions[r.ref] || {}), action: "approve" };
+      }
+    }
+    renderFieldsPane();
+  });
+
+  $("sw-fill-approved-btn")?.addEventListener("click", executeApprovedFills);
+
+  // Activity drawer toggle
+  $("sw-activity-toggle")?.addEventListener("click", () => toggleActivity());
+
+  // History slide-over drawer
+  $("sw-history-toggle")?.addEventListener("click", () => {
+    const d = $("sw-history-drawer");
+    if (d) d.hidden = !d.hidden;
+  });
+  $("sw-history-close")?.addEventListener("click", () => {
+    if ($("sw-history-drawer")) $("sw-history-drawer").hidden = true;
+  });
+  $("sarthi-new-btn")?.addEventListener("click", startNewConversation);
   $("sarthi-conv-list")?.addEventListener("click", async (e) => {
     const open = e.target.closest("[data-conv-open]");
     const ren = e.target.closest("[data-conv-rename]");
     const del = e.target.closest("[data-conv-del]");
-    if (open) {
-      await openConversation(Number(open.dataset.convOpen));
-    } else if (ren) {
+    if (open) await openConversation(Number(open.dataset.convOpen));
+    else if (ren) {
       const next = window.prompt("Rename conversation:");
       if (!next || !next.trim()) return;
-      try {
-        await sApi(`/api/sarthi/conversations/${ren.dataset.convRename}`, {
-          method: "PATCH",
-          body: { title: next.trim() },
-        });
-        await refreshConversations();
-      } catch (err) { sarthiState.toast(err.message); }
+      try { await sApi(`/api/sarthi/conversations/${ren.dataset.convRename}`, { method: "PATCH", body: { title: next.trim() } }); await refreshConversations(); } catch (err) { sarthi.toast(err.message); }
     } else if (del) {
       if (!window.confirm("Delete this conversation permanently?")) return;
       try {
         const id = Number(del.dataset.convDel);
         await sApi(`/api/sarthi/conversations/${id}`, { method: "DELETE" });
-        if (sarthiState.activeConvId === id) startNewConversation();
+        if (sarthi.activeConvId === id) startNewConversation();
         await refreshConversations();
-      } catch (err) { sarthiState.toast(err.message); }
+      } catch (err) { sarthi.toast(err.message); }
     }
   });
 
-  // Delegated clicks inside chat stream
-  $("sarthi-messages")?.addEventListener("click", async (e) => {
-    const promptBtn = e.target.closest("[data-sarthi-prompt]");
-    if (promptBtn) {
-      sendSarthiMessage(promptBtn.dataset.sarthiPrompt);
-      return;
-    }
-    const copyBtn = e.target.closest("[data-copy-msg]");
-    if (copyBtn) {
-      const m = sarthiState.messages[Number(copyBtn.dataset.copyMsg)];
-      if (m && m.content) {
-        try { await navigator.clipboard.writeText(m.content); sarthiState.toast("Copied."); } catch { /* ignore */ }
-      }
-      return;
-    }
-    const speakBtn = e.target.closest("[data-speak-msg]");
-    if (speakBtn) {
-      const m = sarthiState.messages[Number(speakBtn.dataset.speakMsg)];
-      if (m && m.content) sarthiState.speak(m.content);
-      return;
-    }
-    const openBr = e.target.closest("[data-open-browser]");
-    if (openBr) {
-      openUrlInBrowser(openBr.dataset.openBrowser);
-    }
-  });
-
-  // Side pane tabs & mobile view tabs
+  // Side tabs & mobile tabs
   document.querySelectorAll("[data-sarthi-sidetab]").forEach((btn) => {
     btn.addEventListener("click", () => setSideTab(btn.dataset.sarthiSidetab));
   });
-  document.querySelectorAll("[data-sarthi-mob]").forEach((btn) => {
-    btn.addEventListener("click", () => setMobileView(btn.dataset.sarthiMob));
+  document.querySelectorAll("[data-sw-mob]").forEach((btn) => {
+    btn.addEventListener("click", () => setMobView(btn.dataset.swMob));
   });
 
-  // Browser toolbar
-  $("br-start-btn")?.addEventListener("click", () => startBrowserSession($("br-url")?.value.trim() || ""));
-  $("br-close-btn")?.addEventListener("click", closeBrowserSession);
-  $("br-url-form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const u = $("br-url").value.trim();
-    if (!u) return;
-    navigateBrowser(u);
-  });
-  $("br-back-btn")?.addEventListener("click", async () => {
-    if (!sarthiState.browserSessionId) return;
-    try { renderBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/history`, { method: "POST", body: { action: "back" } })); } catch (err) { sarthiState.toast(err.message); }
-  });
-  $("br-fwd-btn")?.addEventListener("click", async () => {
-    if (!sarthiState.browserSessionId) return;
-    try { renderBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/history`, { method: "POST", body: { action: "forward" } })); } catch (err) { sarthiState.toast(err.message); }
-  });
-  $("br-reload-btn")?.addEventListener("click", async () => {
-    if (!sarthiState.browserSessionId) return;
-    try { renderBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/history`, { method: "POST", body: { action: "reload" } })); } catch (err) { sarthiState.toast(err.message); }
-  });
-  $("br-manual-btn")?.addEventListener("click", async () => {
-    if (!sarthiState.browserSessionId) return;
-    try {
-      const meta = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/manual`, {
-        method: "POST",
-        body: { enabled: !sarthiState.manualControl },
-      });
-      renderBrowserSnapshot({ ...sarthiState.browserMeta, ...meta });
-    } catch (err) { sarthiState.toast(err.message); }
-  });
-  $("br-scroll-up")?.addEventListener("click", async () => {
-    if (!sarthiState.browserSessionId) return;
-    try { renderBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/scroll`, { method: "POST", body: { direction: "up" } })); } catch (err) { sarthiState.toast(err.message); }
-  });
-  $("br-scroll-down")?.addEventListener("click", async () => {
-    if (!sarthiState.browserSessionId) return;
-    try { renderBrowserSnapshot(await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/scroll`, { method: "POST", body: { direction: "down" } })); } catch (err) { sarthiState.toast(err.message); }
-  });
-
-  // Coordinate click directly on screenshot image (useful in manual takeover mode!)
-  $("br-img")?.addEventListener("click", async (e) => {
-    if (!sarthiState.browserSessionId || !sarthiState.browserMeta) return;
-    const rect = e.target.getBoundingClientRect();
-    const vp = sarthiState.browserMeta.viewport || { width: 1280, height: 800 };
-    const x = ((e.clientX - rect.left) / rect.width) * vp.width;
-    const y = ((e.clientY - rect.top) / rect.height) * vp.height;
-    try {
-      const snap = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/click`, {
-        method: "POST",
-        body: { x, y, user_confirmed: sarthiState.manualControl },
-      });
-      renderBrowserSnapshot(snap);
-    } catch (err) { sarthiState.toast(err.message); }
-  });
-
-  // Interactive element list actions
-  $("br-elements")?.addEventListener("click", async (e) => {
-    if (!sarthiState.browserSessionId) return;
-    const clickBtn = e.target.closest("[data-br-click]");
-    const fillBtn = e.target.closest("[data-br-fill]");
-    const upBtn = e.target.closest("[data-br-upload]");
-    try {
-      if (clickBtn) {
-        const ref = Number(clickBtn.dataset.brClick);
-        const res = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/click`, {
-          method: "POST",
-          body: { ref, user_confirmed: false },
-        });
-        if (res.approval_required) {
-          sarthiState.pendingApproval = { kind: "click", ref, reason: res.reason };
-          renderBrowserSnapshot({ ...sarthiState.browserMeta, ...res.session });
-        } else {
-          sarthiState.pendingApproval = null;
-          renderBrowserSnapshot(res);
-        }
-      } else if (fillBtn) {
-        const ref = Number(fillBtn.dataset.brFill);
-        const inp = document.querySelector(`[data-fill-inp="${ref}"]`);
-        const value = inp ? inp.value : "";
-        const res = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/fill`, {
-          method: "POST",
-          body: { ref, value, user_confirmed: false },
-        });
-        if (res.approval_required) {
-          sarthiState.pendingApproval = { kind: "fill", ref, value, reason: res.reason };
-          renderBrowserSnapshot({ ...sarthiState.browserMeta, ...res.session });
-        } else {
-          sarthiState.pendingApproval = null;
-          renderBrowserSnapshot(res);
-        }
-      } else if (upBtn) {
-        const ref = Number(upBtn.dataset.brUpload);
-        const sel = document.querySelector(`.br-vault-sel[data-for-ref="${ref}"]`);
-        const docId = sel ? Number(sel.value) : 0;
-        if (!docId) return;
-        if (!window.confirm("Upload this Vault document to the current official webpage?")) return;
-        const res = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/upload-vault`, {
-          method: "POST",
-          body: { ref, vault_doc_id: docId, user_confirmed: true },
-        });
-        renderBrowserSnapshot(res);
-        sarthiState.toast("Approved Vault document attached.");
-      }
-    } catch (err) { sarthiState.toast(err.message); }
-  });
-
-  // Approval confirmation / cancel
-  $("br-approve-btn")?.addEventListener("click", async () => {
-    const p = sarthiState.pendingApproval;
-    if (!p || !sarthiState.browserSessionId) return;
-    sarthiState.pendingApproval = null;
-    try {
-      const endpoint = p.kind === "fill" ? "fill" : "click";
-      const body = p.kind === "fill"
-        ? { ref: p.ref, value: p.value, user_confirmed: true }
-        : { ref: p.ref, user_confirmed: true };
-      const snap = await sApi(`/api/sarthi/browser/sessions/${sarthiState.browserSessionId}/${endpoint}`, {
-        method: "POST",
-        body,
-      });
-      renderBrowserSnapshot(snap);
-    } catch (err) { sarthiState.toast(err.message); }
-  });
-  $("br-cancel-approval-btn")?.addEventListener("click", () => {
-    sarthiState.pendingApproval = null;
-    if ($("br-approval-box")) $("br-approval-box").hidden = true;
-  });
-
-  // Global hook for Dashboard recent chats
+  // Dashboard recent chat links
   document.addEventListener("click", (e) => {
     const dConv = e.target.closest("[data-dash-open-conv]");
     if (dConv) {
@@ -887,13 +1482,11 @@ export function initSarthi(deps) {
 }
 
 export function setSarthiUser(user) {
-  if (!user && sarthiState.browserSessionId) {
-    closeBrowserSession();
-  }
+  if (!user && sarthi.sessionId) killBrowserSession();
   refreshConversations();
 }
 
 export function switchSarthiSideTab(which) {
   setSideTab(which);
-  setMobileView(which);
+  setMobView(which);
 }

@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Devanagari:wght@400;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/sarthi.css" />
   <link rel="icon" href="/icons/samajh-icon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -230,115 +231,156 @@
       </div>
     </section>
 
-    <!-- ==================== 3. SARTHI ==================== -->
+    <!-- ==================== 3. SARTHI AGENTIC BROWSER WORKSPACE ==================== -->
     <section class="panel" id="panel-sarthi" role="tabpanel" aria-labelledby="tab-sarthi" hidden>
-      <div class="sarthi-mob-tabs" role="tablist" aria-label="Sarthi view switcher">
-        <button type="button" class="mob-tab" data-sarthi-mob="history">Chats</button>
-        <button type="button" class="mob-tab is-active" data-sarthi-mob="chat">Chat</button>
-        <button type="button" class="mob-tab" data-sarthi-mob="browser">Browser</button>
-        <button type="button" class="mob-tab" data-sarthi-mob="reader">Doc reader</button>
-      </div>
+      <div class="sw-shell" id="sarthi-shell" data-mob="browser">
+        <!-- Mobile view switcher (hidden on desktop) -->
+        <div class="sw-mob-tabs" role="tablist" aria-label="Sarthi workspace view">
+          <button type="button" class="sw-mob-tab is-active" data-sw-mob="browser" role="tab" aria-selected="true">Browser</button>
+          <button type="button" class="sw-mob-tab" data-sw-mob="agent" role="tab" aria-selected="false">Sarthi</button>
+          <button type="button" class="sw-mob-tab" data-sw-mob="fields" role="tab" aria-selected="false">Fields</button>
+          <button type="button" class="sw-mob-tab" data-sw-mob="activity" role="tab" aria-selected="false">Activity</button>
+          <button type="button" class="sw-mob-tab" data-sw-mob="reader" role="tab" aria-selected="false">Reader</button>
+        </div>
 
-      <div class="sarthi-shell" id="sarthi-shell" data-mobile-view="chat">
-        <!-- Left conversation history sidebar -->
-        <aside class="sarthi-sidebar" aria-label="Conversations">
-          <div class="sidebar-top">
-            <button type="button" class="primary-btn full-w" id="sarthi-new-btn">New conversation</button>
-          </div>
-          <div id="sarthi-conv-list" class="conv-list"></div>
-        </aside>
-
-        <!-- Center + right resizable split -->
-        <div class="sarthi-split" id="sarthi-split">
-          <div class="sarthi-chat-pane">
-            <div id="sarthi-messages" class="sarthi-messages" aria-live="polite"></div>
-
-            <div class="sarthi-status-bar" id="sarthi-status-bar" hidden>Working…</div>
-            <div class="sarthi-attach-chip" id="sarthi-attach-chip" hidden></div>
-
-            <div class="sarthi-consents">
-              <label class="inline-check"><input type="checkbox" id="sarthi-allow-profile" checked /> <span>Use profile (role/area)</span></label>
-              <label class="inline-check"><input type="checkbox" id="sarthi-allow-vault" /> <span>Match Vault metadata</span></label>
-              <button type="button" class="link-btn" id="sarthi-retry" hidden>Retry last</button>
+        <!-- Compact Browser Tab Bar + Navigation / Origin Toolbar -->
+        <div class="sw-topbar">
+          <div class="sw-tabstrip" role="tablist" aria-label="Browser tabs">
+            <div class="sw-tab-list" id="sw-tab-list">
+              <div class="sw-btab is-active" role="tab" aria-selected="true">
+                <span class="sw-dot"></span>
+                <button type="button" class="sw-btab-title">New tab</button>
+              </div>
             </div>
+            <button type="button" class="sw-icon-btn" id="sw-new-tab-btn" title="Open new browser tab" aria-label="New tab">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
 
-            <form class="sarthi-composer" id="sarthi-form">
-              <input type="file" id="sarthi-file-input" accept=".pdf,image/jpeg,image/png,image/webp" hidden />
-              <button type="button" class="tool-btn icon-only" id="sarthi-attach-btn" title="Attach PDF or image" aria-label="Attach PDF or image">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          <div class="sw-toolbar">
+            <div class="sw-nav-group">
+              <button type="button" class="sw-icon-btn" id="br-back-btn" title="Back" aria-label="Back">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
-              <label class="visually-hidden" for="sarthi-input">Message Sarthi</label>
-              <textarea id="sarthi-input" rows="2" maxlength="6000" placeholder="Ask Sarthi about a document, scheme, or official portal…"></textarea>
-              <button type="submit" class="primary-btn" id="sarthi-send">Send</button>
-              <button type="button" class="tool-btn danger-outline" id="sarthi-stop" hidden>Stop</button>
-            </form>
-          </div>
-
-          <div class="sarthi-resizer" id="sarthi-resizer" role="separator" aria-orientation="vertical" aria-label="Resize chat and browser panels" tabindex="0"></div>
-
-          <div class="sarthi-side-pane">
-            <div class="side-subtabs" role="tablist">
-              <button type="button" class="subtab is-active" data-sarthi-sidetab="browser" role="tab" aria-selected="true">Browser</button>
-              <button type="button" class="subtab" data-sarthi-sidetab="reader" role="tab" aria-selected="false">Document Reader</button>
+              <button type="button" class="sw-icon-btn" id="br-fwd-btn" title="Forward" aria-label="Forward">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button type="button" class="sw-icon-btn" id="br-reload-btn" title="Reload active tab" aria-label="Reload">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </button>
             </div>
 
-            <!-- Integrated Real Browser Panel -->
-            <div id="sarthi-browser-pane" class="side-pane-body">
-              <div class="error-note" id="br-unavailable" hidden></div>
+            <form class="sw-url-form" id="br-url-form">
+              <div class="sw-url-wrap">
+                <span class="sw-origin-pill" id="br-trust-badge"><span class="sw-dot" id="br-trust-dot"></span><span id="br-trust-text">Isolated</span></span>
+                <label class="visually-hidden" for="br-url">Website URL</label>
+                <input id="br-url" class="sw-url-input" type="url" placeholder="https://scholarships.gov.in/" autocomplete="off" />
+              </div>
+              <button type="submit" class="sw-icon-btn is-primary" id="br-go-btn">Go</button>
+            </form>
 
-              <div id="br-controls">
-                <form class="br-toolbar" id="br-url-form">
-                  <button type="button" class="tool-btn icon-only" id="br-back-btn" aria-label="Back" title="Back">←</button>
-                  <button type="button" class="tool-btn icon-only" id="br-fwd-btn" aria-label="Forward" title="Forward">→</button>
-                  <button type="button" class="tool-btn icon-only" id="br-reload-btn" aria-label="Reload" title="Reload">↻</button>
-                  <label class="visually-hidden" for="br-url">Official URL</label>
-                  <input id="br-url" type="url" placeholder="https://pmkisan.gov.in/" />
-                  <button type="submit" class="primary-btn btn-sm">Go</button>
-                  <button type="button" class="tool-btn btn-sm" id="br-start-btn">Start</button>
-                  <button type="button" class="tool-btn danger-outline btn-sm" id="br-close-btn" hidden>Close</button>
-                </form>
+            <div class="sw-toolbar-actions">
+              <button type="button" class="sw-icon-btn" id="br-manual-btn" title="Toggle manual control">Manual</button>
+              <button type="button" class="sw-icon-btn" id="sw-history-toggle" title="Saved conversations" aria-label="Conversations">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </button>
+              <button type="button" class="sw-icon-btn is-danger" id="br-close-btn" title="Kill isolated browser session" hidden>Kill</button>
+            </div>
+          </div>
+        </div>
 
-                <div class="br-meta-strip">
-                  <span class="adm-pill" id="br-trust-badge">Isolated</span>
-                  <span class="small muted" id="br-status-line">No active browser session. Enter an official https:// URL.</span>
+        <!-- Centre Browser Viewport + Resizer + Side Sarthi Operator Panel -->
+        <div class="sw-main" id="sarthi-split">
+          <div class="sw-browser-pane" id="sw-browser-pane">
+            <div class="sw-banners" id="sw-banners"></div>
+
+            <div class="sw-viewport-scroll">
+              <div class="sw-empty-browser" id="br-idle-state">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><circle cx="7" cy="6.5" r="0.8"/><circle cx="10" cy="6.5" r="0.8"/></svg>
+                <h2>Isolated browser workspace</h2>
+                <p id="br-idle-note">Open a real website above. Sarthi inspects the active tab, compares reference tabs, matches only approved fields, and keeps you in manual control of passwords, OTPs, CAPTCHAs, and final submissions.</p>
+                <div class="sw-quick-links">
+                  <button type="button" class="sw-icon-btn is-primary" id="br-start-btn">Start browser session</button>
+                  <button type="button" class="sw-chip" data-open-browser="https://scholarships.gov.in/">National Scholarship Portal</button>
+                  <button type="button" class="sw-chip" data-open-browser="https://pmkisan.gov.in/">PM-KISAN</button>
+                  <button type="button" class="sw-chip" data-open-browser="https://www.myscheme.gov.in/">myScheme</button>
                 </div>
+                <p class="small" style="color:#7086a2" id="br-unavailable" hidden></p>
+              </div>
 
-                <div class="br-gates-box" id="br-gates-box" hidden></div>
-
-                <div class="br-approval-box" id="br-approval-box" hidden>
-                  <p id="br-approval-text"></p>
-                  <div class="head-actions">
-                    <button type="button" class="primary-btn btn-sm" id="br-approve-btn">I approve — proceed</button>
-                    <button type="button" class="link-btn" id="br-cancel-approval-btn">Cancel</button>
-                  </div>
-                </div>
-
-                <div id="br-viewport-wrap" hidden>
-                  <div class="br-vp-bar">
-                    <button type="button" class="tool-btn btn-sm" id="br-manual-btn">Take manual control</button>
-                    <button type="button" class="tool-btn btn-sm" id="br-scroll-up">Scroll up</button>
-                    <button type="button" class="tool-btn btn-sm" id="br-scroll-down">Scroll down</button>
-                  </div>
-                  <div class="br-frame-box">
-                    <img id="br-img" alt="Live isolated browser view of official website" />
-                  </div>
-                </div>
-
-                <div id="br-elements-wrap" hidden>
-                  <details open class="br-details">
-                    <summary>Interactive controls &amp; Vault upload</summary>
-                    <div id="br-elements" class="br-elements"></div>
-                  </details>
-                  <details class="br-details">
-                    <summary>Action log &amp; blocked SSRF events</summary>
-                    <div id="br-action-log" class="br-action-log"></div>
-                  </details>
+              <div id="br-viewport-wrap" hidden>
+                <div class="sw-frame-wrap" id="br-frame-wrap">
+                  <img id="br-img" alt="Live isolated Chromium viewport of active website" />
                 </div>
               </div>
             </div>
 
-            <!-- Preserved Structured Document Reader (Gemma 4 Vision) -->
-            <div id="sarthi-reader-pane" class="side-pane-body" hidden>
+            <div class="sw-vp-footer">
+              <span id="br-status-line">Idle · Zero shared cookies across users · DNS-rebinding proxy active</span>
+              <div class="sw-nav-group">
+                <button type="button" class="sw-chip" id="br-inspect-btn">Inspect form</button>
+                <button type="button" class="sw-chip" id="br-scroll-up">Up</button>
+                <button type="button" class="sw-chip" id="br-scroll-down">Down</button>
+                <button type="button" class="sw-chip" id="br-dl-toggle" hidden>Downloads (0)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sw-resizer" id="sarthi-resizer" role="separator" aria-orientation="vertical" aria-label="Resize browser and Sarthi panels" tabindex="0"></div>
+
+          <!-- Right Operator Panel -->
+          <div class="sw-side-pane">
+            <div class="sw-subtabs" role="tablist" aria-label="Sarthi operator panels">
+              <button type="button" class="sw-subtab is-active" data-sarthi-sidetab="agent" role="tab" aria-selected="true">Sarthi</button>
+              <button type="button" class="sw-subtab" data-sarthi-sidetab="fields" role="tab" aria-selected="false">Fields <span class="sw-count-badge" id="sw-fields-count">0</span></button>
+              <button type="button" class="sw-subtab" data-sarthi-sidetab="reader" role="tab" aria-selected="false">Doc reader</button>
+            </div>
+
+            <!-- 1. Agent Operator Pane -->
+            <div id="sarthi-agent-pane" class="sw-pane-body">
+              <div id="sarthi-messages" class="sw-messages" aria-live="polite"></div>
+
+              <div id="sarthi-attach-chip" class="sw-banner" hidden style="margin:0 8px 4px"></div>
+
+              <div class="sw-consents">
+                <label class="sw-check"><input type="checkbox" id="sarthi-allow-profile" /> <span>Profile keys</span></label>
+                <label class="sw-check"><input type="checkbox" id="sarthi-allow-vault" /> <span>Vault metadata</span></label>
+                <label class="sw-check"><input type="checkbox" id="sarthi-ai-consent" /> <span>AI explain</span></label>
+                <button type="button" class="sw-text-btn" id="sarthi-retry" hidden>Retry</button>
+              </div>
+
+              <form class="sw-composer" id="sarthi-form">
+                <input type="file" id="sarthi-file-input" accept=".pdf,image/jpeg,image/png,image/webp" hidden />
+                <button type="button" class="sw-icon-btn" id="sarthi-attach-btn" title="Attach PDF or image locally" aria-label="Attach PDF or image">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                </button>
+                <label class="visually-hidden" for="sarthi-input">Instruction for Sarthi</label>
+                <textarea id="sarthi-input" rows="2" maxlength="6000" placeholder="Tell Sarthi what to inspect, compare, or prepare on the active tab…"></textarea>
+                <button type="submit" class="sw-icon-btn is-primary" id="sarthi-send">Run</button>
+                <button type="button" class="sw-icon-btn is-danger" id="sarthi-stop" hidden>Stop</button>
+              </form>
+            </div>
+
+            <!-- 2. Field-Level Matching & Zero-Knowledge Vault Bridge Pane -->
+            <div id="sarthi-fields-pane" class="sw-pane-body" hidden>
+              <div class="sw-fields-scroll" id="sw-fields-scroll">
+                <div id="sw-vault-bridge-host"></div>
+                <div class="sw-fields-toolbar">
+                  <span class="small" style="color:#9db2cb" id="sw-fields-meta">Inspect a page to analyze its form fields.</span>
+                  <div class="sw-nav-group">
+                    <button type="button" class="sw-chip" id="sw-approve-safe-btn" disabled>Approve safe</button>
+                    <button type="button" class="sw-icon-btn is-teal" id="sw-fill-approved-btn" disabled>Fill approved</button>
+                  </div>
+                </div>
+                <div class="sw-field-table-wrap" id="sw-field-table-wrap">
+                  <p class="small" style="padding:16px;color:#7086a2">No form inspected yet. Open a website tab and click Inspect form or ask Sarthi to inspect it.</p>
+                </div>
+                <div id="sw-downloads-host" hidden></div>
+              </div>
+            </div>
+
+            <!-- 3. Preserved Document Reader -->
+            <div id="sarthi-reader-pane" class="sw-pane-body" hidden>
               <div class="drop-tray" id="drop-tray" tabindex="0" role="button" aria-label="Upload a document image to explain">
                 <p class="drop-title" data-i18n="doc.dropTitle">Drop a document photo here</p>
                 <p class="drop-hint">
@@ -376,6 +418,34 @@
             </div>
           </div>
         </div>
+
+        <!-- Expandable Live Execution Timeline Strip -->
+        <div class="sw-activity" id="sw-activity">
+          <div class="sw-activity-bar">
+            <div class="sw-activity-summary" id="sw-activity-summary">
+              <span class="sw-dot" id="sw-activity-dot"></span>
+              <strong id="sw-activity-state">Ready</strong>
+              <span id="sw-activity-detail">Open a website or send an instruction to Sarthi</span>
+            </div>
+            <div class="sw-activity-actions">
+              <button type="button" class="sw-icon-btn is-danger" id="sw-activity-stop" hidden>Stop</button>
+              <button type="button" class="sw-chip" id="sw-activity-toggle" aria-expanded="false" aria-controls="sw-activity-body">Activity (0)</button>
+            </div>
+          </div>
+          <div class="sw-activity-body" id="sw-activity-body" hidden>
+            <p class="small" style="color:#7086a2">No execution events yet. Every event shown here comes from an actual backend browser or permission action.</p>
+          </div>
+        </div>
+
+        <!-- Slide-over Saved Conversation History Drawer -->
+        <aside class="sw-history-drawer" id="sw-history-drawer" aria-label="Saved conversations" hidden>
+          <div class="sw-history-head">
+            <h3>Saved chats</h3>
+            <button type="button" class="sw-icon-btn" id="sw-history-close" aria-label="Close history">×</button>
+          </div>
+          <button type="button" class="sw-icon-btn is-primary full-w" id="sarthi-new-btn">New conversation</button>
+          <div id="sarthi-conv-list" class="sw-conv-list"></div>
+        </aside>
       </div>
     </section>
 

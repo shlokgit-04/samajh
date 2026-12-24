@@ -122,6 +122,9 @@ def _connect():
         _conn = sqlite3.connect(config.DB_PATH, check_same_thread=False)
         _conn.row_factory = sqlite3.Row
         _conn.execute("PRAGMA journal_mode=WAL")
+        _conn.execute("PRAGMA synchronous=NORMAL")
+        _conn.execute("PRAGMA temp_store=MEMORY")
+        _conn.execute("PRAGMA cache_size=-8000")
         _conn.execute("PRAGMA foreign_keys=ON")
     return _conn
 
@@ -248,6 +251,7 @@ CREATE TABLE IF NOT EXISTS usage_stats (
 CREATE INDEX IF NOT EXISTS idx_conv_user ON conversations(user_id);
 CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_msg_user ON messages(user_id);
+CREATE INDEX IF NOT EXISTS idx_msg_conv_user_id ON messages(conversation_id, user_id, id);
 CREATE INDEX IF NOT EXISTS idx_vaudit_user ON vault_audit_log(user_id);
 """)
 
@@ -671,12 +675,13 @@ CREATE TABLE IF NOT EXISTS profiles (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_profiles_user ON profiles(user_id);
+CREATE INDEX IF NOT EXISTS idx_profiles_user_updated ON profiles(user_id, updated_at DESC);
 """)
 
 
 def list_profiles(user_id):
-    with _tx() as conn:
-        cur = conn.execute(
+    with _lock:
+        cur = _connect().execute(
             "SELECT id, name, size, created_at, updated_at FROM profiles "
             "WHERE user_id = ? ORDER BY updated_at DESC",
             (user_id,),
@@ -685,8 +690,8 @@ def list_profiles(user_id):
 
 
 def get_profile(user_id, profile_id):
-    with _tx() as conn:
-        cur = conn.execute(
+    with _lock:
+        cur = _connect().execute(
             "SELECT id, name, blob, size, created_at, updated_at FROM profiles "
             "WHERE id = ? AND user_id = ?",
             (profile_id, user_id),
@@ -1081,10 +1086,14 @@ CREATE TABLE IF NOT EXISTS zk_access_audit (
 );
 
 CREATE INDEX IF NOT EXISTS idx_zk_docs_owner ON zk_documents(owner_id);
+CREATE INDEX IF NOT EXISTS idx_zk_docs_owner_created ON zk_documents(owner_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_zk_docs_type ON zk_documents(owner_id, document_type_id);
 CREATE INDEX IF NOT EXISTS idx_zk_grants_user ON zk_access_grants(user_id);
 CREATE INDEX IF NOT EXISTS idx_zk_audit_user ON zk_access_audit(user_id);
 """)
+
+
+_doc_types_cache: dict[bool, list[dict]] = {}
 
 
 def seed_document_catalogue():
@@ -1128,11 +1137,15 @@ def seed_document_catalogue():
                 ),
             )
             count += 1
+    _doc_types_cache.clear()
     return count
 
 
 def list_document_types(enabled_only=True):
+    key = bool(enabled_only)
     with _lock:
+        if key in _doc_types_cache:
+            return [dict(item) for item in _doc_types_cache[key]]
         sql = "SELECT * FROM document_types"
         if enabled_only:
             sql += " WHERE enabled = 1"
@@ -1144,7 +1157,9 @@ def list_document_types(enabled_only=True):
         d["aliases"] = json.loads(d.pop("aliases_json") or "[]")
         d["fields"] = json.loads(d.pop("fields_json") or "[]")
         out.append(d)
-    return out
+    with _lock:
+        _doc_types_cache[key] = out
+    return [dict(item) for item in out]
 
 
 def get_document_type(document_type_id):

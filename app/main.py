@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from . import config, store
 from .ai_router import AIRouter
@@ -42,7 +43,26 @@ async def lifespan(app):
             pass
 
 
+class _StreamingSafeGZipMiddleware:
+    """Apply GZip to HTML/CSS/JS/JSON >= 512B while bypassing SSE streams."""
+
+    def __init__(self, app, minimum_size: int = 512):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=minimum_size)
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            path = scope.get("path") or ""
+            headers = dict(scope.get("headers") or ())
+            accept = headers.get(b"accept", b"").decode("latin-1").lower()
+            if path.endswith("/stream") or "text/event-stream" in accept:
+                await self.app(scope, receive, send)
+                return
+        await self.gzip(scope, receive, send)
+
+
 app = FastAPI(title="Samajh", docs_url=None, redoc_url=None, lifespan=lifespan)
+app.add_middleware(_StreamingSafeGZipMiddleware, minimum_size=512)
 app.state.client = AIRouter()
 app.state.browser_manager = BrowserManager()
 
@@ -96,8 +116,10 @@ async def security_headers(request: Request, call_next):
     )
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
-    if request.url.path == "/sw.js":
+    elif request.url.path == "/sw.js":
         response.headers["Cache-Control"] = "no-cache"
+    elif request.url.path.endswith((".js", ".css", ".svg", ".png", ".webmanifest")):
+        response.headers.setdefault("Cache-Control", "public, max-age=300")
     return response
 
 

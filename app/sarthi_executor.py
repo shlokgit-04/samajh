@@ -381,7 +381,14 @@ def run_agent_task_stream(
     def _cancelled() -> bool:
         return task.cancel_event.is_set()
 
+    t_task_start = time.perf_counter()
+    last_mark = [t_task_start]
+
     def _stage(stage: str, label: str, detail: str, status: str = "done", url: str = "", use_tab: str = "") -> dict[str, Any]:
+        now_p = time.perf_counter()
+        stage_ms = round((now_p - last_mark[0]) * 1000, 1)
+        elapsed_ms = round((now_p - t_task_start) * 1000, 1)
+        last_mark[0] = now_p
         task.current_stage = stage
         return task.record_event("stage", {
             "stage": stage,
@@ -390,6 +397,8 @@ def run_agent_task_stream(
             "status": status,
             "tab_id": use_tab or target_tab_id,
             "url": (url or tab_meta.get("url", ""))[:200],
+            "stage_ms": stage_ms,
+            "elapsed_ms": elapsed_ms,
         })
 
     yield task.record_event("task_started", {
@@ -456,7 +465,7 @@ def run_agent_task_stream(
         yield task.record_event("task_error", {"message": dec_insp.reason})
         return
 
-    active_info = browser_mgr.inspect_form(user_id, session_id, tab_id=target_tab_id, force=True)
+    active_info = browser_mgr.inspect_form(user_id, session_id, tab_id=target_tab_id, force=False)
     pctx = active_info.get("page_context") or {}
     facts = _extract_public_facts(pctx.get("text_excerpt", ""))
     yield _stage(
@@ -678,4 +687,5 @@ def run_agent_task_stream(
         "origin": active_info.get("origin", ""),
         "summary": analysis["summary"],
         "ai_used": ai_used,
+        "total_ms": round((time.perf_counter() - t_task_start) * 1000, 1),
     })

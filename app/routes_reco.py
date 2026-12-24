@@ -143,6 +143,7 @@ async def list_forms():
                 "where_to_go": (f.get("where_to_go") or {}).get("office", "")
                 if isinstance(f.get("where_to_go"), dict) else "",
                 "processing_time": f.get("processing_time", ""),
+                "official_url": url_guard.sanitize_display_url(f.get("official_url", "")),
             }
             for f in db.get_forms()
         ]
@@ -153,7 +154,7 @@ async def list_forms():
 async def list_schemes():
     return {
         "schemes": [
-            {"id": s["id"], "name": s["name"], "profiles": s.get("profiles", []), "summary": s.get("summary", "")}
+            {"id": s["id"], "name": s["name"], "profiles": s.get("profiles", []), "summary": s.get("summary", ""), "official_url": url_guard.sanitize_display_url(s.get("official_url", ""))}
             for s in db.get_schemes()
         ]
     }

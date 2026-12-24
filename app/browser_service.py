@@ -118,6 +118,7 @@ class BrowserSession:
     action_log: list[dict[str, Any]] = field(default_factory=list)
     nav_history: list[dict[str, str]] = field(default_factory=list)
     temp_dir: str = ""
+    last_op_ms: float = 0.0
     # Playwright objects owned exclusively by the dedicated browser worker thread.
     context: Any = None
     killed: bool = False
@@ -164,6 +165,7 @@ class BrowserSession:
             "trust": trust,
             "manual_control": self.manual_control,
             "viewport": {"width": self.viewport_width, "height": self.viewport_height},
+            "last_op_ms": round(self.last_op_ms, 1),
             "created_at": int(self.created_at),
             "last_active": int(self.last_active),
             "ttl_remaining_seconds": max(0, int(HARD_TTL_SECONDS - (time.time() - self.created_at))),
@@ -226,6 +228,13 @@ def _sanitize_download_name(raw_name: str) -> tuple[str, str]:
     _, ext = os.path.splitext(cleaned.lower())
     return cleaned, ext
 
+
+_FAST_SIG_JS = """() => {
+    const n = document.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [role="radio"], [role="checkbox"]').length;
+    const f = document.querySelectorAll('input, select, textarea').length;
+    const txt = document.body ? String(document.body.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 180) : '';
+    return `${location.href}|${n}|${f}|${txt}`;
+}"""
 
 _RICH_INSPECT_JS = """() => {
     const clean = (s, n = 160) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);
@@ -396,7 +405,7 @@ _RICH_INSPECT_JS = """() => {
         .slice(0, 25);
     const bodyText = clean(document.body ? document.body.innerText : '', 4000);
     const metaDesc = clean((document.querySelector('meta[name="description"]') || {}).content || '', 240);
-    const sig = `${location.href}|${elements.length}|${formFields.length}|${bodyText.slice(0, 180)}`;
+    const sig = `${location.href}|${allNodes.length}|${document.querySelectorAll('input, select, textarea').length}|${bodyText.slice(0, 180)}`;
 
     return {
         elements,
@@ -862,7 +871,7 @@ class BrowserManager:
             except Exception:  # noqa: BLE001
                 pass
             sess.log("tab_switched", f"Switched to {tab.tab_id}.", tab_id=tab.tab_id)
-            return self._snapshot_sync(sess, tab)
+            return self._snapshot_sync(sess, tab, force_inspect=False)
 
         return self._executor.submit(_do_switch).result(timeout=15)
 
@@ -907,6 +916,24 @@ class BrowserManager:
             frame_urls = [f.url for f in page.frames if f.url]
         except Exception:  # noqa: BLE001
             pass
+
+        # Fast DOM-signature check avoids walking/computing styles across 150 nodes on unchanged tabs.
+        if not force and tab.cache_signature and tab.page_context_cache:
+            try:
+                fast_raw = page.evaluate(_FAST_SIG_JS)
+                fast_sig = hashlib.sha256(str(fast_raw or "").encode("utf-8", "replace")).hexdigest()[:16]
+                if fast_sig == tab.cache_signature:
+                    return {
+                        "elements": tab.elements_cache,
+                        "form_fields": tab.form_fields_cache,
+                        "page_context": tab.page_context_cache,
+                        "gates": tab.page_context_cache.get("gates", []),
+                        "injection_warnings": tab.page_context_cache.get("injection_warnings", []),
+                        "sensitive_page": bool(tab.page_context_cache.get("sensitive_page")),
+                        "cached": True,
+                    }
+            except Exception:  # noqa: BLE001
+                pass
 
         try:
             data = page.evaluate(_RICH_INSPECT_JS)
@@ -1002,15 +1029,36 @@ class BrowserManager:
             "cached": False,
         }
 
-    def _snapshot_sync(self, sess: BrowserSession, tab: BrowserTab, *, include_screenshot: bool = True, force_inspect: bool = True) -> dict[str, Any]:
-        insp = self._inspect_tab_sync(sess, tab, force=force_inspect)
+    def _snapshot_sync(
+        self,
+        sess: BrowserSession,
+        tab: BrowserTab,
+        *,
+        include_screenshot: bool = True,
+        force_inspect: bool = True,
+        skip_inspect: bool = False,
+    ) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        if skip_inspect and tab.page_context_cache:
+            insp = {
+                "elements": tab.elements_cache,
+                "form_fields": tab.form_fields_cache,
+                "page_context": tab.page_context_cache,
+                "gates": tab.page_context_cache.get("gates", []),
+                "injection_warnings": tab.page_context_cache.get("injection_warnings", []),
+                "sensitive_page": bool(tab.page_context_cache.get("sensitive_page")),
+                "cached": True,
+            }
+        else:
+            insp = self._inspect_tab_sync(sess, tab, force=force_inspect)
         screenshot_b64 = ""
         if include_screenshot:
             try:
-                shot = tab.page.screenshot(type="jpeg", quality=68, full_page=False, timeout=8000)
+                shot = tab.page.screenshot(type="jpeg", quality=58, full_page=False, animations="disabled", timeout=8000)
                 screenshot_b64 = base64.b64encode(shot).decode("ascii")
             except Exception:  # noqa: BLE001
                 screenshot_b64 = ""
+        sess.last_op_ms = (time.perf_counter() - t0) * 1000
         return {
             **sess.public_meta(tab),
             "elements": insp["elements"],
@@ -1260,6 +1308,8 @@ class BrowserManager:
         def _do_batch() -> dict[str, Any]:
             self._check_origin_pin(tab, expected_origin)
             results: list[dict[str, Any]] = []
+            # Fast batched verification readback in one JS call (booleans ONLY — zero plaintext returned/logged).
+            pending_verify: list[dict[str, Any]] = []
             for item in assignments:
                 if cancel_event is not None and cancel_event.is_set():
                     results.append({"ref": item.get("ref"), "status": "cancelled", "reason": "Stopped by user."})
@@ -1295,17 +1345,56 @@ class BrowserManager:
                         loc.set_checked(should, timeout=ACTION_TIMEOUT_MS)
                     else:
                         loc.fill(val, timeout=ACTION_TIMEOUT_MS)
-                    # Immediate verification readback (never logged or returned in plaintext).
-                    verified = self._verify_one_loc(loc, meta, val)
-                    sess.log("fill_verified" if verified else "fill_mismatch", f"Field #{ref} ('{meta.get('label','')[:36]}') [VALUE REDACTED].", status="ok" if verified else "warn", tab_id=tab.tab_id)
-                    results.append({
-                        "ref": ref,
-                        "label": meta.get("label", ""),
-                        "status": "filled_verified" if verified else "filled_unverified",
-                        "verified": verified,
-                    })
+                    pending_verify.append({"ref": ref, "meta": meta, "expected": val, "idx": len(results)})
+                    results.append({"ref": ref, "label": meta.get("label", ""), "status": "filled_unverified", "verified": False})
                 except Exception as exc:  # noqa: BLE001
                     results.append({"ref": ref, "label": meta.get("label", ""), "status": "failed", "reason": str(exc)[:100]})
+
+            if pending_verify:
+                verify_payload = [
+                    {
+                        "ref": pv["ref"],
+                        "tag": (pv["meta"].get("tag") or "").lower(),
+                        "type": (pv["meta"].get("type") or "").lower(),
+                        "expected": pv["expected"],
+                    }
+                    for pv in pending_verify
+                ]
+                try:
+                    flags = tab.page.evaluate(
+                        """(items) => items.map((it) => {
+                            const el = document.querySelector(`[data-samajh-ref="${it.ref}"]`);
+                            if (!el) return false;
+                            const exp = String(it.expected || '').trim();
+                            if (it.type === 'radio') return Boolean(el.checked);
+                            if (it.type === 'checkbox') {
+                                const want = !['false', '0', 'no', 'off', ''].includes(exp.toLowerCase());
+                                return Boolean(el.checked) === want;
+                            }
+                            const actual = String(el.value || '').trim();
+                            if (it.tag === 'select') {
+                                if (actual.toLowerCase() === exp.toLowerCase()) return true;
+                                const opt = el.options && el.options[el.selectedIndex];
+                                const txt = opt ? String(opt.text || '').trim().toLowerCase() : '';
+                                const elow = exp.toLowerCase();
+                                return Boolean(exp) && (elow === txt || elow.includes(txt) || txt.includes(elow));
+                            }
+                            return actual === exp || actual.replace(/,/g, '').toLowerCase() === exp.replace(/,/g, '').toLowerCase();
+                        })""",
+                        verify_payload,
+                    )
+                except Exception:  # noqa: BLE001
+                    flags = [False] * len(pending_verify)
+                for pv, ok in zip(pending_verify, flags):
+                    verified = bool(ok)
+                    results[pv["idx"]]["status"] = "filled_verified" if verified else "filled_unverified"
+                    results[pv["idx"]]["verified"] = verified
+                    sess.log(
+                        "fill_verified" if verified else "fill_mismatch",
+                        f"Field #{pv['ref']} ('{pv['meta'].get('label','')[:36]}') [VALUE REDACTED].",
+                        status="ok" if verified else "warn",
+                        tab_id=tab.tab_id,
+                    )
 
             tab.cache_signature = ""
             snap = self._snapshot_sync(sess, tab, force_inspect=True)
@@ -1376,7 +1465,7 @@ class BrowserManager:
         def _do_scroll() -> dict[str, Any]:
             tab.page.mouse.wheel(0, delta)
             sess.log("scroll", f"Scrolled {'up' if delta < 0 else 'down'} {abs(delta)}px.", tab_id=tab.tab_id)
-            return self._snapshot_sync(sess, tab, force_inspect=False)
+            return self._snapshot_sync(sess, tab, force_inspect=False, skip_inspect=True)
 
         return self._executor.submit(_do_scroll).result(timeout=15)
 

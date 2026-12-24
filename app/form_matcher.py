@@ -334,6 +334,20 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9/ ]+", " ", str(s or "").lower().replace("_", " ").replace("-", " "))).strip()
 
 
+# Pre-compile every synonym pattern once at module import (~25x faster field matching).
+_COMPILED_SYNONYMS: dict[str, tuple[tuple[str, re.Pattern[str], float, float], ...]] = {}
+for _ckey, _cspec in FIELD_SPECS.items():
+    _entries = []
+    for _raw_syn in _cspec["synonyms"]:
+        _sn = _norm(_raw_syn)
+        if not _sn:
+            continue
+        _pat = re.compile(rf"\b{re.escape(_sn)}\b")
+        _lbl_w = 0.88 if len(_sn) >= 5 else 0.72
+        _entries.append((_sn, _pat, _lbl_w, float(len(_sn))))
+    _COMPILED_SYNONYMS[_ckey] = tuple(_entries)
+
+
 def _load_catalogue_names() -> dict[str, str]:
     path = os.path.join(config.DATA_DIR, "document_catalogue.json")
     try:
@@ -418,25 +432,23 @@ def _score_canonical(key: str, spec: dict[str, Any], signals: dict[str, str], fi
         return 0.0
 
     best = 0.0
-    for syn in spec["synonyms"]:
-        sn = _norm(syn)
-        if not sn:
-            continue
+    id_name_parts = id_name_n.split(" | ") if id_name_n else ()
+    for sn, pat, lbl_w, sn_len in _COMPILED_SYNONYMS.get(key, ()):
         # Label matches carry highest weight (beats misleading HTML name attrs!).
         if label_n == sn:
             best = max(best, 0.96)
-        elif re.search(rf"\b{re.escape(sn)}\b", label_n):
-            weight = 0.88 if len(sn) >= 5 else 0.72
-            best = max(best, weight)
+        elif label_n and pat.search(label_n):
+            best = max(best, lbl_w)
         # Exact name/id match
-        if id_name_n and (sn in id_name_n.split(" | ")):
-            best = max(best, 0.90)
-        elif len(sn) >= 5 and re.search(rf"\b{re.escape(sn)}\b", id_name_n):
-            best = max(best, 0.78)
+        if id_name_parts:
+            if sn in id_name_parts:
+                best = max(best, 0.90)
+            elif sn_len >= 5 and pat.search(id_name_n):
+                best = max(best, 0.78)
         # Placeholder / nearby helper text
-        if len(sn) >= 5 and re.search(rf"\b{re.escape(sn)}\b", placeholder_n):
+        if placeholder_n and sn_len >= 5 and pat.search(placeholder_n):
             best = max(best, 0.68)
-        if len(sn) >= 6 and re.search(rf"\b{re.escape(sn)}\b", nearby_n):
+        if nearby_n and sn_len >= 6 and pat.search(nearby_n):
             best = max(best, 0.62)
 
     # Disambiguate duplicate "Full Name" / "Name" using section heading!

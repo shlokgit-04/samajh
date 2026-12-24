@@ -894,3 +894,20 @@ body.af-printing .af-sheet { display: block; }
   .af-sheet table { width: 100%; border-collapse: collapse; margin-top: 12px; }
   .af-sheet th, .af-sheet td { border: 1px solid #999; padding: 8px; text-align: left; }
 }
+
+/* Diagnostics, Auth providers, Download polish & optional voice UI */
+a.tool-btn, a.primary-btn { text-decoration: none; white-space: nowrap; }
+.diag-grid { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.diag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.diag-row:last-child { border-bottom: none; }
+.google-btn { justify-content: center; text-decoration: none; font-weight: 600; }
+#voice-btn.is-listening { border-color: var(--vermilion); color: var(--vermilion); }
+#dl-recommended h2, #dl-platforms .scheme-card h3 { font-family: var(--serif); font-weight: 400; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--tray); padding: 1px 4px; border-radius: 3px; }
+@media (max-width: 520px) {
+  .masthead { padding: 12px 12px 10px; gap: 8px; }
+  .header-tools { gap: 5px; width: 100%; }
+  .header-tools .tool-btn { min-height: 32px; padding: 4px 7px; font-size: 12px; gap: 4px; }
+  .header-tools .tool-btn.icon-only { width: 32px; padding: 0; }
+  .header-tools .lang-select { min-height: 32px; padding: 4px 6px; font-size: 12px; max-width: 96px; }
+}

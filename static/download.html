@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Download Samajh — Android, Windows, Linux &amp; iOS Status</title>
+  <meta name="description" content="Download official verified releases of Samajh for Android, Windows, and Linux with SHA-256 checksums and honest platform availability." />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/icons/samajh-icon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand-group">
+      <div class="wordmark">
+        <a href="/" class="wordmark-latin" style="text-decoration:none;color:inherit">Samajh</a>
+        <span class="wordmark-deva" lang="hi">समझ</span>
+      </div>
+      <span class="unofficial-tag">Official downloads — verified GitHub Releases only</span>
+    </div>
+    <div class="header-tools">
+      <a class="tool-btn" href="/">Open Web App</a>
+    </div>
+  </header>
+
+  <main style="max-width:960px;margin:0 auto;padding:24px 16px 48px;width:100%">
+    <div class="page-head">
+      <div>
+        <p class="empty-kicker">Official distribution</p>
+        <h1>Download Samajh</h1>
+        <p class="muted" id="dl-detected">Detecting your device…</p>
+      </div>
+      <div class="head-actions">
+        <label class="small muted">Channel
+          <select id="dl-channel" class="lang-select">
+            <option value="stable">Stable</option>
+            <option value="beta">Beta / testing</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="side-card" id="dl-recommended" style="margin-top:16px">
+      <p class="muted">Checking official GitHub Releases for the latest verified build…</p>
+    </div>
+
+    <h2 style="margin-top:28px;font-family:var(--serif);font-weight:400;font-size:26px">All platforms</h2>
+    <div class="scheme-grid" id="dl-platforms" style="margin-top:12px"></div>
+
+    <div class="side-card" style="margin-top:24px">
+      <h3>Release notes &amp; integrity verification</h3>
+      <div id="dl-notes" class="small muted">Loading release information…</div>
+      <div style="margin-top:12px" class="small">
+        <p><strong>Android APK notice:</strong> When installing an APK directly from GitHub Releases (outside Google Play), Android displays an “install unknown apps” prompt because it was not downloaded from Google Play. Always verify the SHA-256 checksum matches <code>SHA256SUMS.txt</code> on the official GitHub Release. <strong>Do not disable Google Play Protect</strong> or device security features.</p>
+        <p style="margin-top:8px"><strong>Desktop updates:</strong> Windows and Linux installers automatically discover new signed releases from GitHub Releases, verify checksums/signatures, pause during active Sarthi tasks, and ask before restarting.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>Samajh is an independent citizen assistant, not an official government portal</span>
+    <span class="footer-sep">·</span>
+    <a class="link-btn" href="/privacy.html">Privacy &amp; security</a>
+    <span class="footer-sep">·</span>
+    <a class="link-btn" href="https://github.com/shlokgit-04/samajh/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+  </footer>
+
+  <script type="module" src="/download.js"></script>
+</body>
+</html>

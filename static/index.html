@@ -32,6 +32,13 @@
       <label class="visually-hidden" for="lang-select">Language</label>
       <select id="lang-select" class="lang-select" aria-label="Language"></select>
 
+      <a href="/download.html" class="tool-btn" data-i18n="nav.downloads" title="Download Samajh app">Get App</a>
+
+      <button id="voice-btn" class="tool-btn" type="button" title="Optional voice command">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/></svg>
+        <span data-i18n="voice.btn">Voice</span>
+      </button>
+
       <button id="comfort-btn" class="tool-btn" type="button" aria-haspopup="dialog" data-i18n-title="comfort.title" title="Reading comfort settings">
         <span aria-hidden="true">Aa</span><span class="visually-hidden" data-i18n="comfort.title">Comfort settings</span>
       </button>
@@ -85,10 +92,10 @@
         </div>
 
         <div class="kpi-strip" id="dash-kpis">
-          <div class="kpi-card"><span class="kpi-lbl">Tracked applications</span><strong class="kpi-val" id="kpi-apps">—</strong></div>
-          <div class="kpi-card"><span class="kpi-lbl">Deadlines &amp; warnings</span><strong class="kpi-val" id="kpi-alerts">—</strong></div>
-          <div class="kpi-card"><span class="kpi-lbl">Vault documents</span><strong class="kpi-val" id="kpi-docs">—</strong></div>
-          <div class="kpi-card"><span class="kpi-lbl">Expiring soon</span><strong class="kpi-val" id="kpi-expiring">—</strong></div>
+          <div class="kpi-card"><span class="kpi-lbl" data-i18n="kpi.apps">Tracked applications</span><strong class="kpi-val" id="kpi-apps">—</strong></div>
+          <div class="kpi-card"><span class="kpi-lbl" data-i18n="kpi.alerts">Deadlines &amp; warnings</span><strong class="kpi-val" id="kpi-alerts">—</strong></div>
+          <div class="kpi-card"><span class="kpi-lbl" data-i18n="kpi.docs">Vault documents</span><strong class="kpi-val" id="kpi-docs">—</strong></div>
+          <div class="kpi-card"><span class="kpi-lbl" data-i18n="kpi.expiring">Expiring soon</span><strong class="kpi-val" id="kpi-expiring">—</strong></div>
         </div>
 
         <div class="signin-gate" id="track-gate">
@@ -945,9 +952,22 @@
       </div>
 
       <form id="login-form" class="auth-form">
+        <a id="google-login-btn" class="tool-btn full-w google-btn" href="/api/auth/google/start" hidden>
+          <span data-i18n="auth.google">Continue with Google</span>
+        </a>
+        <p id="google-unconf-note" class="muted small" data-i18n="auth.googleUnconf" hidden>Google Sign-In is not configured on this server yet.</p>
         <label><span data-i18n="auth.email">Email</span><input type="email" id="login-email" autocomplete="email" required /></label>
         <label><span data-i18n="auth.password">Password</span><input type="password" id="login-password" autocomplete="current-password" required /></label>
         <button class="primary-btn" type="submit" data-i18n="auth.signin">Sign in</button>
+        <details id="otp-login-details" class="br-details" hidden>
+          <summary data-i18n="auth.otpLogin">Sign in with email code</summary>
+          <div class="auth-form" style="margin-top:8px">
+            <label><span data-i18n="auth.email">Email</span><input type="email" id="otp-login-email" autocomplete="email" /></label>
+            <button type="button" class="tool-btn btn-sm" id="otp-login-send" data-i18n="auth.sendOtp">Send 6-digit code</button>
+            <label><span data-i18n="auth.otpLabel">6-digit email code</span><input type="text" id="otp-login-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" /></label>
+            <button type="button" class="primary-btn btn-sm" id="otp-login-verify" data-i18n="auth.verifyOtp">Verify code</button>
+          </div>
+        </details>
         <p class="auth-note">Sessions use httpOnly, SameSite=Strict cookies with logout revocation.</p>
       </form>
 
@@ -979,7 +999,25 @@
       </div>
 
       <div id="account-signed-in" hidden>
-        <p class="account-line"><strong id="account-name"></strong> <span class="adm-pill active" id="account-admin-badge" hidden>Admin</span><br /><span id="account-email" class="muted"></span></p>
+        <p class="account-line"><strong id="account-name"></strong> <span class="adm-pill active" id="account-admin-badge" hidden>Admin</span><br /><span id="account-email" class="muted"></span> <span class="adm-pill" id="account-verified-badge" hidden>Verified</span></p>
+
+        <div id="email-verify-box" class="privacy-box" hidden>
+          <p class="small" data-i18n="auth.verifyBanner">Your email is not verified yet. Verify with a 6-digit code to unlock full security features.</p>
+          <div class="head-actions" style="margin-top:6px">
+            <button type="button" class="tool-btn btn-sm" id="email-otp-send-btn" data-i18n="auth.sendOtp">Send 6-digit code</button>
+            <input type="text" id="email-otp-code-inp" inputmode="numeric" maxlength="6" placeholder="123456" aria-label="6-digit email verification code" style="width:96px" />
+            <button type="button" class="primary-btn btn-sm" id="email-otp-verify-btn" data-i18n="auth.verifyOtp">Verify code</button>
+          </div>
+        </div>
+
+        <div id="admin-stepup-box" class="privacy-box" hidden>
+          <p class="small" data-i18n="auth.adminOtpBanner">Admin email recognised. Complete a 6-digit email verification code to open the Admin Console.</p>
+          <div class="head-actions" style="margin-top:6px">
+            <button type="button" class="tool-btn btn-sm" id="admin-otp-send-btn" data-i18n="auth.sendOtp">Send 6-digit code</button>
+            <input type="text" id="admin-otp-code-inp" inputmode="numeric" maxlength="6" placeholder="123456" aria-label="Admin verification code" style="width:96px" />
+            <button type="button" class="primary-btn btn-sm" id="admin-otp-verify-btn" data-i18n="auth.verifyOtp">Verify code</button>
+          </div>
+        </div>
 
         <button class="primary-btn full-w" id="open-admin-btn" type="button" hidden>Open Admin API-Key Console</button>
 
@@ -1005,6 +1043,35 @@
         <div class="privacy-box">
           <h3 data-i18n="account.privacyTitle">Privacy &amp; security</h3>
           <ul id="privacy-list"></ul>
+        </div>
+
+        <div class="privacy-box" id="diag-section">
+          <h3 data-i18n="diag.title">System health &amp; updates</h3>
+          <div id="diag-summary-grid" class="diag-grid"></div>
+          <div class="head-actions" style="margin-top:8px">
+            <button type="button" class="tool-btn btn-sm" id="diag-run-btn" data-i18n="diag.run">Run health check</button>
+            <button type="button" class="link-btn" id="diag-export-btn" data-i18n="diag.export">Export safe diagnostic report</button>
+            <a class="link-btn" href="/portal/scholarship.html" target="_blank" rel="noopener noreferrer" data-i18n="diag.demo">Open synthetic scholarship demo</a>
+          </div>
+          <div id="diag-checks-out" class="diag-grid" hidden style="margin-top:8px"></div>
+          <details class="br-details" style="margin-top:8px">
+            <summary>Advanced diagnostics</summary>
+            <div id="diag-advanced-body" style="margin-top:6px"></div>
+          </details>
+          <div style="margin-top:10px;border-top:1px solid var(--rule);padding-top:8px">
+            <div class="head-actions" style="justify-content:space-between">
+              <strong class="small" data-i18n="diag.updates">App updates</strong>
+              <select id="upd-channel-sel" class="lang-select" aria-label="Update channel">
+                <option value="stable">Stable</option>
+                <option value="beta">Beta</option>
+              </select>
+            </div>
+            <div id="upd-status-box" class="small muted" style="margin-top:6px">Not checked yet.</div>
+            <div class="head-actions" style="margin-top:6px">
+              <button type="button" class="tool-btn btn-sm" id="upd-check-btn" data-i18n="diag.checkUpdate">Check for updates</button>
+              <a class="link-btn" href="/download.html" data-i18n="nav.downloads">Get App</a>
+            </div>
+          </div>
         </div>
 
         <div class="account-actions">
@@ -1052,6 +1119,10 @@
             <input id="adm-new-key" type="password" autocomplete="new-password" required />
           </div>
         </div>
+        <label class="consent-row" style="margin:6px 0">
+          <input type="checkbox" id="adm-new-shared" />
+          <span>Explicitly share this key with Samajh services (default: private/unshared, write-only even for admins)</span>
+        </label>
         <button type="submit" class="primary-btn btn-sm">Encrypt &amp; save key</button>
       </form>
 

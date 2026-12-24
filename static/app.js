@@ -2,9 +2,13 @@
    Zero build step, strict CSP (no inline handlers), ES modules, safe DOM escaping. */
 
 import { initAdminUI, refreshAdminOverview } from "./admin.js";
+import { exportSafeDiagnosticReport, refreshDiagnostics, runHealthChecks } from "./diagnostics.js";
+import { MESSAGES, SUPPORTED_UI_LANGS, formatDateLocal, getLocale, t as i18nT } from "./i18n.js";
 import { escHtml, safeUrl } from "./safe_md.js";
 import { initSarthi, onSarthiLanguageChange, openUrlInBrowser, refreshSarthiCatalogLinks, setSarthiUser, switchSarthiSideTab } from "./sarthi.js";
+import { checkAppUpdates, getUpdateChannel, setUpdateChannel } from "./updates.js";
 import { getZkDocStats, initZkVault, refreshZkVault } from "./vault_zk.js";
+import { isVoiceSupported, startVoiceCapture, stopVoiceCapture } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,210 +50,10 @@ const state = {
 
 /* ============================== i18n (EN / HI / MR chrome) ============================== */
 
-const I18N = {
-  en: {
-    "brand.note": "Independent citizen assistant — not a government portal",
-    "nav.dashboard": "Dashboard",
-    "nav.explore": "Explore",
-    "nav.sarthi": "Sarthi",
-    "nav.vault": "Vault",
-    "nav.signin": "Sign in",
-    "dash.kicker": "Citizen overview",
-    "dash.title": "Your paperwork desk",
-    "dash.askSarthi": "Ask Sarthi",
-    "dash.readDoc": "Explain a notice",
-    "explore.kicker": "Public directory",
-    "explore.title": "Explore schemes, forms & services",
-    "explore.search": "Search",
-    "track.gate": "Sign in to track your applications, view deadlines and alerts, store encrypted documents in Vault, and get scheme recommendations tailored to your profile.",
-    "track.empty": "No applications tracked yet. Click Track application to start.",
-    "track.title": "Applications in progress",
-    "track.add": "Track application",
-    "track.formLabel": "What are you applying for?",
-    "track.custom": "Something else (type below)",
-    "track.nameLabel": "Application name (if not listed)",
-    "track.officeLabel": "Office / portal",
-    "track.refLabel": "Reference / ARN number",
-    "track.dateLabel": "Target date",
-    "track.remindLabel": "Remind days before",
-    "track.notesLabel": "Notes",
-    "track.save": "Start tracking",
-    "common.cancel": "Cancel",
-    "foryou.title": "Recommended for you",
-    "foryou.iam": "I am a",
-    "foryou.also": "Also useful for everyone",
-    "centres.title": "Find an office or centre",
-    "centres.lede": "Sample office directory — confirm addresses and hours on the official portal before travelling.",
-    "centres.service": "Service",
-    "centres.area": "Area, district or state",
-    "centres.search": "Search centres",
-    "centres.any": "Any service",
-    "centres.none": "No centres found for that search.",
-    "centres.maps": "Open in Maps",
-    "vault.kicker": "Encrypted storage",
-    "vault.title": "Document Vault",
-    "vault.deleteAll": "Delete all",
-    "vault.empty": "No documents saved yet. Upload a PDF or photo above.",
-    "af.title": "Auto-fill profile (End-to-End Encrypted)",
-    "af.subtitle": "Encrypted inside your browser with your passphrase (AES-256-GCM, PBKDF2 250k rounds). Plaintext values never touch the server.",
-    "af.profileTitle": "Your encrypted profile",
-    "af.formTitle": "Pick a form template",
-    "af.fillTitle": "Fill & export",
-    "doc.dropTitle": "Drop a document photo here",
-    "doc.dropHint": "Bill, notice, agreement, letter or circular. Drag, click, paste, or",
-    "doc.camera": "use camera",
-    "doc.change": "Choose different",
-    "doc.saveVault": "Save to Vault",
-    "doc.pdf": "Download PDF",
-    "doc.saveToggle": "Keep encrypted copy in Vault",
-    "doc.loading": "Reading the document…",
-    "auth.title": "Your Samajh account",
-    "auth.signin": "Sign in",
-    "auth.register": "Create account",
-    "auth.email": "Email",
-    "auth.password": "Password",
-    "auth.name": "Your name",
-    "auth.role": "I am a",
-    "auth.area": "Area / district",
-    "auth.phone": "Phone (optional)",
-    "auth.consent": "I understand Vault uses server-side per-user encryption (not E2EE) and I can export or delete my account anytime.",
-    "account.title": "Profile & privacy",
-    "account.saveProfile": "Save profile",
-    "account.changePassword": "Change password",
-    "account.currentPassword": "Current password",
-    "account.newPassword": "New password (8+ chars)",
-    "account.privacyTitle": "Privacy & security",
-    "account.export": "Download my data (JSON)",
-    "account.logout": "Sign out",
-    "account.delete": "Delete account and all data",
-    "account.deleteConfirm": "This permanently deletes your account, Vault documents, chats, applications, and alerts. Continue?",
-    "alerts.title": "Alerts and warnings",
-    "alerts.empty": "Nothing needs attention right now.",
-    "alerts.add": "Set a reminder",
-    "alerts.what": "What should we remind you about?",
-    "alerts.when": "Date",
-    "alerts.save": "Save reminder",
-    "alerts.dismiss": "Done",
-    "alerts.delete": "Delete",
-    "comfort.title": "Comfort settings",
-    "comfort.size": "Text size",
-    "comfort.contrast": "High contrast",
-    "comfort.spacing": "Easy-reading spacing",
-    "comfort.autospeak": "Read answers aloud automatically",
-    "comfort.ttsNote": "Uses your device voices via Web Speech API.",
-    "status.started": "Started",
-    "status.documents_gathered": "Documents gathered",
-    "status.submitted": "Submitted",
-    "status.under_review": "Under review",
-    "status.action_needed": "Action needed",
-    "status.approved": "Approved",
-    "status.rejected": "Rejected",
-    "status.completed": "Completed",
-    "urgency.now": "do now",
-    "urgency.soon": "do soon",
-    "urgency.later": "when you can",
-    "days.past": "days past",
-    "days.today": "today",
-    "days.left": "days left",
-    "btn.read": "Read aloud",
-    "btn.stop": "Stop reading",
-    "btn.pdf": "Checklist PDF",
-    "btn.delete": "Delete",
-    "toast.saved": "Saved.",
-    "toast.deleted": "Deleted.",
-    "err.reach": "Could not reach the service. Check your connection.",
-    "err.generic": "Something went wrong. Please try again.",
-  },
-  hi: {
-    "brand.note": "स्वतंत्र नागरिक सहायक — सरकारी पोर्टल नहीं",
-    "nav.dashboard": "डैशबोर्ड",
-    "nav.explore": "खोजें",
-    "nav.sarthi": "सारथी",
-    "nav.vault": "वॉल्ट",
-    "nav.signin": "साइन इन",
-    "dash.kicker": "नागरिक सारांश",
-    "dash.title": "आपका कागज़ी कार्य डेस्क",
-    "dash.askSarthi": "सारथी से पूछें",
-    "dash.readDoc": "नोटिस समझाएँ",
-    "explore.kicker": "सार्वजनिक सूची",
-    "explore.title": "योजनाएँ, फ़ॉर्म और सेवाएँ खोजें",
-    "explore.search": "खोजें",
-    "track.title": "चल रहे आवेदन",
-    "track.add": "नया आवेदन ट्रैक करें",
-    "track.empty": "अभी कोई आवेदन ट्रैक नहीं हो रहा है।",
-    "foryou.title": "आपके लिए सुझाव",
-    "foryou.iam": "मैं हूँ",
-    "foryou.also": "सबके लिए उपयोगी",
-    "centres.title": "दफ़्तर या केंद्र खोजें",
-    "centres.search": "केंद्र खोजें",
-    "centres.any": "कोई भी सेवा",
-    "vault.kicker": "एन्क्रिप्टेड स्टोरेज",
-    "vault.title": "दस्तावेज़ वॉल्ट",
-    "vault.deleteAll": "सभी हटाएँ",
-    "vault.empty": "अभी कोई दस्तावेज़ सहेजा नहीं है।",
-    "doc.dropTitle": "दस्तावेज़ की फ़ोटो यहाँ डालें",
-    "doc.loading": "दस्तावेज़ पढ़ा जा रहा है…",
-    "account.title": "प्रोफ़ाइल और निजता",
-    "alerts.title": "अलर्ट और समय-सीमाएँ",
-    "comfort.title": "पढ़ने की सुविधा",
-    "status.started": "शुरू",
-    "status.documents_gathered": "दस्तावेज़ जुटाए",
-    "status.submitted": "जमा",
-    "status.under_review": "समीक्षा में",
-    "status.action_needed": "कार्रवाई आवश्यक",
-    "status.approved": "स्वीकृत",
-    "status.rejected": "अस्वीकृत",
-    "status.completed": "पूरा",
-    "toast.saved": "सहेजा गया।",
-    "toast.deleted": "हटा दिया गया।",
-  },
-  mr: {
-    "brand.note": "स्वतंत्र नागरिक सहाय्यक — सरकारी पोर्टल नाही",
-    "nav.dashboard": "डॅशबोर्ड",
-    "nav.explore": "शोधा",
-    "nav.sarthi": "सारथी",
-    "nav.vault": "व्हॉल्ट",
-    "nav.signin": "साइन इन",
-    "dash.kicker": "नागरिक सारांश",
-    "dash.title": "तुमचे कागदपत्र डेस्क",
-    "dash.askSarthi": "सारथीला विचारा",
-    "dash.readDoc": "नोटीस समजून घ्या",
-    "explore.kicker": "सार्वजनिक सूची",
-    "explore.title": "योजना, फॉर्म आणि सेवा शोधा",
-    "explore.search": "शोधा",
-    "track.title": "चालू अर्ज",
-    "track.add": "नवा अर्ज ट्रॅक करा",
-    "track.empty": "सध्या कोणताही अर्ज ट्रॅक केलेला नाही.",
-    "foryou.title": "तुमच्यासाठी शिफारसी",
-    "foryou.iam": "मी आहे",
-    "foryou.also": "सर्वांसाठी उपयुक्त",
-    "centres.title": "कार्यालय किंवा केंद्र शोधा",
-    "centres.search": "केंद्र शोधा",
-    "centres.any": "कोणतीही सेवा",
-    "vault.kicker": "एन्क्रिप्टेड साठवणूक",
-    "vault.title": "कागदपत्र व्हॉल्ट",
-    "vault.deleteAll": "सर्व हटवा",
-    "vault.empty": "अजून कोणतेही कागदपत्र जतन नाही.",
-    "doc.dropTitle": "कागदपत्राचा फोटो इथे टाका",
-    "doc.loading": "कागदपत्र वाचले जात आहे…",
-    "account.title": "प्रोफाइल आणि गोपनीयता",
-    "alerts.title": "सूचना आणि मुदती",
-    "comfort.title": "वाचन सोय सेटिंग्ज",
-    "status.started": "सुरू",
-    "status.documents_gathered": "कागदपत्रे जमा",
-    "status.submitted": "सादर",
-    "status.under_review": "तपासणीत",
-    "status.action_needed": "कृती आवश्यक",
-    "status.approved": "मंजूर",
-    "status.rejected": "नामंजूर",
-    "status.completed": "पूर्ण",
-    "toast.saved": "जतन केले.",
-    "toast.deleted": "हटवले.",
-  },
-};
+const I18N = MESSAGES;
 
 function t(key) {
-  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  return i18nT(state.lang, key);
 }
 
 function applyI18n() {
@@ -470,6 +274,15 @@ function setUser(user) {
   const isAdmin = Boolean(user && user.is_admin);
   $("account-admin-badge").hidden = !isAdmin;
   $("open-admin-btn").hidden = !isAdmin;
+  if ($("account-verified-badge")) {
+    $("account-verified-badge").hidden = !(signedIn && user.email_verified);
+  }
+  if ($("email-verify-box")) {
+    $("email-verify-box").hidden = !(signedIn && !user.email_verified);
+  }
+  if ($("admin-stepup-box")) {
+    $("admin-stepup-box").hidden = !(signedIn && user.admin_otp_required);
+  }
 
   // Broadcast user state so autofill.js syncs properly.
   window.SAMAJH_USER = user || null;
@@ -517,8 +330,122 @@ async function loadMe() {
 }
 
 $("account-btn").addEventListener("click", () => {
-  if (state.user) openOverlay("account-overlay");
-  else openAuth("login");
+  if (state.user) {
+    openOverlay("account-overlay");
+    refreshDiagnostics(api, () => state.lang);
+  } else {
+    openAuth("login");
+  }
+});
+
+// Wire Auth providers (Google OAuth + Email OTP discovery)
+async function refreshAuthProviders() {
+  try {
+    const p = await api("/api/auth/providers");
+    if ($("google-login-btn")) $("google-login-btn").hidden = !p.google_oauth;
+    if ($("google-unconf-note")) $("google-unconf-note").hidden = Boolean(p.google_oauth);
+    if ($("otp-login-details")) $("otp-login-details").hidden = !p.email_otp;
+  } catch { /* ignore */ }
+}
+
+$("otp-login-send")?.addEventListener("click", async () => {
+  const email = $("otp-login-email")?.value.trim() || $("login-email")?.value.trim();
+  if (!email) { toast("Enter your email first."); return; }
+  try {
+    const r = await api("/api/auth/login-otp/send", { method: "POST", body: { email } });
+    toast(r.message || "Code sent.");
+  } catch (err) { toast(err.message); }
+});
+$("otp-login-verify")?.addEventListener("click", async () => {
+  const email = $("otp-login-email")?.value.trim() || $("login-email")?.value.trim();
+  const code = $("otp-login-code")?.value.trim();
+  if (!email || !code) { toast("Enter both email and 6-digit code."); return; }
+  try {
+    const r = await api("/api/auth/login-otp/verify", { method: "POST", body: { email, code } });
+    setUser(r.user);
+    closeOverlay("auth-overlay");
+    toast("Signed in.");
+  } catch (err) { toast(err.message); }
+});
+
+$("email-otp-send-btn")?.addEventListener("click", async () => {
+  try { await api("/api/auth/otp/send", { method: "POST" }); toast("6-digit verification code sent."); } catch (err) { toast(err.message); }
+});
+$("email-otp-verify-btn")?.addEventListener("click", async () => {
+  const code = $("email-otp-code-inp")?.value.trim();
+  if (!code) return;
+  try {
+    const r = await api("/api/auth/otp/verify", { method: "POST", body: { code } });
+    setUser(r.user);
+    toast("Email verified.");
+  } catch (err) { toast(err.message); }
+});
+$("admin-otp-send-btn")?.addEventListener("click", async () => {
+  try { await api("/api/auth/admin/otp/send", { method: "POST" }); toast("Admin verification code sent."); } catch (err) { toast(err.message); }
+});
+$("admin-otp-verify-btn")?.addEventListener("click", async () => {
+  const code = $("admin-otp-code-inp")?.value.trim();
+  if (!code) return;
+  try {
+    const r = await api("/api/auth/admin/otp/verify", { method: "POST", body: { code } });
+    setUser(r.user);
+    toast("Admin access unlocked.");
+  } catch (err) { toast(err.message); }
+});
+
+// Diagnostics & updates
+$("diag-run-btn")?.addEventListener("click", () => runHealthChecks(api, toast));
+$("diag-export-btn")?.addEventListener("click", () => exportSafeDiagnosticReport(toast));
+if ($("upd-channel-sel")) {
+  $("upd-channel-sel").value = getUpdateChannel();
+  $("upd-channel-sel").addEventListener("change", (e) => {
+    setUpdateChannel(e.target.value);
+    checkAppUpdates({ api, getLang: () => state.lang, isSarthiBusy: () => false, manual: true });
+  });
+}
+$("upd-check-btn")?.addEventListener("click", () => {
+  checkAppUpdates({ api, getLang: () => state.lang, isSarthiBusy: () => false, manual: true });
+});
+
+// Optional consented voice commands (never auto-approves sensitive actions!)
+let voiceListening = false;
+$("voice-btn")?.addEventListener("click", () => {
+  const btn = $("voice-btn");
+  if (voiceListening) {
+    stopVoiceCapture();
+    voiceListening = false;
+    btn?.classList.remove("is-listening");
+    return;
+  }
+  if (!isVoiceSupported()) {
+    toast(t("voice.unsupported"));
+    return;
+  }
+  if (localStorage.getItem("samajh_voice_disclosed") !== "1") {
+    if (!window.confirm(t("voice.disclosure"))) return;
+    localStorage.setItem("samajh_voice_disclosed", "1");
+  }
+  startVoiceCapture({
+    lang: state.lang,
+    onState: (s) => {
+      voiceListening = s === "listening";
+      btn?.classList.toggle("is-listening", voiceListening);
+    },
+    onError: (msg) => toast(msg),
+    onCommand: (cmd) => {
+      if (cmd.kind === "stop") { document.getElementById("sarthi-stop")?.click(); toast("Stopped."); }
+      else if (cmd.kind === "open_sarthi") { selectTab("sarthi"); }
+      else if (cmd.kind === "open_vault") { selectTab("vault"); }
+      else if (cmd.kind === "read_page") { speak(document.querySelector(".panel.is-active")?.innerText?.slice(0, 600) || ""); }
+      else if (cmd.kind === "blocked_sensitive") { toast("Voice commands cannot approve permissions or submit forms. Please confirm manually."); }
+      else if (cmd.text) {
+        selectTab("sarthi");
+        const inp = document.getElementById("sarthi-input");
+        if (inp) inp.value = cmd.text;
+        toast(`Heard: ${cmd.text.slice(0, 60)}`);
+      }
+    },
+  });
 });
 $("track-signin")?.addEventListener("click", () => openAuth("login"));
 $("vault-signin")?.addEventListener("click", () => openAuth("login"));
@@ -1449,7 +1376,7 @@ async function boot() {
     applyI18n();
   });
 
-  await Promise.all([healthPromise, loadCatalogs(), loadMe()]);
+  await Promise.all([healthPromise, loadCatalogs(), loadMe(), refreshAuthProviders()]);
 
   // Register PWA service worker safely
   if ("serviceWorker" in navigator) {

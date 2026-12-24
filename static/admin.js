@@ -78,6 +78,7 @@ function renderOverview(data) {
           <div class="adm-key-actions">
             ${k.id ? `
               <button type="button" class="link-btn" data-adm-test="${k.id}">Test</button>
+              <button type="button" class="link-btn" data-adm-share="${k.id}" data-share-next="${k.shared_enabled ? "0" : "1"}">${k.shared_enabled ? "Make private" : "Share with services"}</button>
               <button type="button" class="link-btn" data-adm-toggle="${k.id}" data-next="${k.enabled ? "0" : "1"}">${k.enabled ? "Disable" : "Enable"}</button>
               <button type="button" class="link-btn" data-adm-reset="${k.id}">Reset</button>
               <button type="button" class="link-btn danger" data-adm-del="${k.id}">Delete</button>
@@ -115,16 +116,18 @@ export function initAdminUI() {
     const provider = $("adm-new-provider").value;
     const label = $("adm-new-label").value.trim();
     const api_key = $("adm-new-key").value.trim();
+    const shared_enabled = Boolean($("adm-new-shared")?.checked);
     if (!api_key) return;
     try {
       const res = await adminApi("/api/admin/keys", {
         method: "POST",
-        body: { provider, label, api_key },
+        body: { provider, label, api_key, shared_enabled },
       });
       // Immediately wipe key input from DOM.
       $("adm-new-key").value = "";
       $("adm-new-label").value = "";
-      showMsg(`Key saved encrypted (${res.masked}). Full key is never shown again.`);
+      if ($("adm-new-shared")) $("adm-new-shared").checked = false;
+      showMsg(`Key saved encrypted (${res.masked}). Full key is never shown again.${res.shared_enabled ? " Shared with services." : " Private until you enable sharing."}`);
       await refreshAdminOverview();
     } catch (err) {
       $("adm-new-key").value = "";
@@ -160,6 +163,7 @@ export function initAdminUI() {
   if (keysList) {
     keysList.addEventListener("click", async (e) => {
       const testBtn = e.target.closest("[data-adm-test]");
+      const shareBtn = e.target.closest("[data-adm-share]");
       const toggleBtn = e.target.closest("[data-adm-toggle]");
       const resetBtn = e.target.closest("[data-adm-reset]");
       const delBtn = e.target.closest("[data-adm-del]");
@@ -173,6 +177,13 @@ export function initAdminUI() {
               : `Live test failed: ${res.error || res.kind || "unknown error"}`,
             !res.ok
           );
+          await refreshAdminOverview();
+        } else if (shareBtn) {
+          await adminApi(`/api/admin/keys/${shareBtn.dataset.admShare}`, {
+            method: "PATCH",
+            body: { shared_enabled: shareBtn.dataset.shareNext === "1" },
+          });
+          showMsg(shareBtn.dataset.shareNext === "1" ? "Key sharing enabled for Samajh services." : "Key set to private (unshared).");
           await refreshAdminOverview();
         } else if (toggleBtn) {
           await adminApi(`/api/admin/keys/${toggleBtn.dataset.admToggle}`, {

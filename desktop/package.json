@@ -2,6 +2,7 @@
   "name": "samajh-desktop",
   "version": "2.0.0",
   "description": "Samajh standalone desktop application (Windows x64 & Linux) with bundled local backend and signed auto-updates.",
+  "homepage": "https://github.com/shlokgit-04/samajh",
   "main": "main.js",
   "author": "Shlok V.",
   "license": "MIT",

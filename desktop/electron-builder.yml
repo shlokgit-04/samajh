@@ -37,7 +37,7 @@ linux:
         - x64
   icon: resources/icon.png
   category: Utility
-  maintainer: Samajh Project
+  maintainer: Samajh Project <noreply@users.noreply.github.com>
   artifactName: Samajh-${version}-x64.${ext}
 publish:
   provider: github

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- SARTHI mark: open compass arc, balanced curves, human centre and a clear forward path. -->
+  <g stroke="#B8371F" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.5 36.5A22 22 0 1 1 52.5 36.5" stroke-width="2.4"/>
+    <g fill="#B8371F" stroke="none">
+      <circle cx="32" cy="6.2" r="1.25"/>
+      <circle cx="47.9" cy="11.3" r="1.05"/>
+      <circle cx="56.4" cy="23.6" r="0.95"/>
+      <circle cx="16.1" cy="11.3" r="1.05"/>
+      <circle cx="7.6" cy="23.6" r="0.95"/>
+    </g>
+    <path d="M32 21.4V12.1M28 16.2L32 12.1L36 16.2" stroke-width="2.6"/>
+    <circle cx="32" cy="28.6" r="4.8" stroke-width="2.4"/>
+    <path d="M26.2 35.8C18.8 37.6 14.7 43.7 15.2 53" stroke-width="2.8"/>
+    <path d="M37.8 35.8C45.2 37.6 49.3 43.7 48.8 53" stroke-width="2.8"/>
+  </g>
+  <path d="M32 56C28.8 50.8 35.2 45.5 32 39.4" stroke="#F3EEE3" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

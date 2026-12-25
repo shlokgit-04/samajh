@@ -1,58 +1,248 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>About — Samajh</title>
-<style>
-:root { --paper:#F3EEE3; --tray:#EAE3D4; --ink:#1C1A17; --soft-ink:#5A554B; --rule:#CFC6B3; --vermilion:#B8371F; --ledger:#2F5D4A; --serif:"Instrument Serif","Noto Serif Devanagari",Georgia,serif; --sans:"Hanken Grotesk","Noto Sans Devanagari","Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); line-height:1.65; }
-.wrap { max-width:760px; margin:0 auto; padding:28px 22px 56px; }
-header { border-bottom:1px solid var(--rule); padding:6px 0 18px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
-.brand { font-family:var(--serif); font-size:30px; }
-.brand .dev { color:var(--vermilion); }
-h1 { font-family:var(--serif); font-size:34px; margin:6px 0 4px; }
-h2 { font-family:var(--serif); font-size:22px; margin-top:30px; }
-p, li { font-size:15.5px; }
-.muted { color:var(--soft-ink); font-size:13px; }
-ul { padding-left:20px; }
-li { margin:6px 0; }
-.card { background:var(--tray); border:1px solid var(--rule); border-radius:10px; padding:14px 20px; margin:14px 0; }
-a { color:var(--ledger); }
-code { font-family:var(--mono); font-size:13px; background:var(--tray); padding:1px 5px; border-radius:4px; }
-footer { border-top:1px solid var(--rule); margin-top:44px; padding:14px 0; font-family:var(--mono); font-size:12px; color:var(--soft-ink); text-align:center; }
-footer a { color:var(--soft-ink); }
-.updated { font-family:var(--mono); font-size:12px; color:var(--soft-ink); }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — Samajh</title>
+  <meta name="description" content="Why Samajh exists: a six-chapter story of confusing paperwork, plain-language understanding, SARTHI's careful assistance, documents and forms, tracking and confidence.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Devanagari:wght@400;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Serif+Tamil:wght@400;600&family=Noto+Sans+Tamil:wght@400;500;600&family=Noto+Serif+Telugu:wght@400;600&family=Noto+Sans+Telugu:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Serif+Gujarati:wght@400;600&family=Noto+Sans+Gujarati:wght@400;500;600&family=Noto+Serif+Kannada:wght@400;600&family=Noto+Sans+Kannada:wght@400;500;600&family=Noto+Serif+Malayalam:wght@400;600&family=Noto+Sans+Malayalam:wght@400;500;600&family=Noto+Serif+Gurmukhi:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/about.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EEE3'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%23B8371F' font-family='serif'%3E%E0%A4%B8%3C/text%3E%3C/svg%3E">
 </head>
-<body><div class="wrap">
-<header>
-  <div class="brand">Samajh<span class="dev">.</span></div>
-  <a href="/">&larr; Back to Samajh</a>
-</header>
+<body data-title-key="about.pageTitle">
+  <a class="skip-link" href="#about-main" data-i18n="skip">Skip to content</a>
 
-<h1>About Samajh</h1>
-<p><strong>Samajh (समझ)</strong> means <em>understanding</em>. It is built for one problem: Indian paperwork should not be a puzzle. Upload a document (a bank notice, an electricity bill, an insurance letter, a college circular) and Samajh explains it in plain language, in any of ten languages, with the actions, deadlines and red flags called out. Ask about a government form and it answers from a verified knowledge base: which documents are compulsory, which are optional, what things really cost, where to go, and how long it takes. It also tracks your applications and suggests government schemes that fit who you are.</p>
+  <header class="about-bar" id="about-bar">
+    <a class="about-brand" href="/" aria-label="Samajh">
+      <span class="about-brand-latin">Samajh</span>
+      <span class="about-brand-deva" lang="hi">समझ</span>
+    </a>
+    <nav class="about-links" aria-label="About navigation" data-i18n-aria-label="about.ariaNav">
+      <a href="/" data-i18n="about.back">Back to Samajh</a>
+      <a href="/privacy.html" data-i18n="privacy.link">Privacy &amp; security</a>
+    </nav>
+    <span class="about-progress" aria-hidden="true"><span class="about-progress-fill" id="about-progress-fill"></span></span>
+  </header>
 
-<div class="card">
-<ul>
-<li><strong>Read a document:</strong> plain-language explanations, key facts, deadlines, scam warnings, and a printable checklist PDF.</li>
-<li><strong>Forms &amp; guide:</strong> a verified knowledge base of Indian government forms, so the model only relays checked facts.</li>
-<li><strong>Encrypted scan vault:</strong> keep scans safely; everything is encrypted at rest and auto-deleted after 30 days.</li>
-<li><strong>Auto-fill, privacy by design:</strong> your profile is encrypted in your own browser; the server can never open it.</li>
-<li><strong>Tracker &amp; recommendations:</strong> keep applications moving, and find schemes you may be eligible for.</li>
-</ul>
-</div>
+  <main class="about-main" id="about-main" tabindex="-1">
+    <header class="about-hero">
+      <p class="about-eyebrow"><span class="about-mark" aria-hidden="true"></span><span data-i18n="about.title">About Samajh</span></p>
+      <h1 class="about-hero-title" data-i18n="about.hero.title">Paperwork should not feel like a puzzle.</h1>
+      <p class="about-hero-lede" data-i18n="about.hero.lede">Samajh (समझ) means understanding. This is the story of a citizen-assistance desk built around one idea: official paperwork should be explained in plain language, in your language, without pretending to be the government.</p>
+      <p class="about-hero-note" data-i18n="about.hero.note">A short six-chapter walk through the problem, the desk and the limits we keep.</p>
+    </header>
 
-<p>Samajh is built and maintained by <strong>Shlok Vane</strong>, a builder from Pune, India who ships projects across AI, security and full-stack development.</p>
-<p>See everything else at <a href="https://shlok.is-a.dev">shlok.is-a.dev</a>.</p>
+    <section class="about-story" id="about-story" aria-label="The Samajh story in six chapters" data-i18n-aria-label="about.storyAria">
+      <nav class="story-index" aria-label="Story chapters" data-i18n-aria-label="about.navAria">
+        <button class="story-index-btn is-active" type="button" data-chapter-target="0" aria-current="step">
+          <span class="story-index-num">01</span>
+          <span data-i18n="about.ch1.kicker">The Confusion</span>
+        </button>
+        <button class="story-index-btn" type="button" data-chapter-target="1">
+          <span class="story-index-num">02</span>
+          <span data-i18n="about.ch2.kicker">Introducing Samajh</span>
+        </button>
+        <button class="story-index-btn" type="button" data-chapter-target="2">
+          <span class="story-index-num">03</span>
+          <span data-i18n="about.ch3.kicker">Discovering SARTHI</span>
+        </button>
+        <button class="story-index-btn" type="button" data-chapter-target="3">
+          <span class="story-index-num">04</span>
+          <span data-i18n="about.ch4.kicker">Documents and Forms</span>
+        </button>
+        <button class="story-index-btn" type="button" data-chapter-target="4">
+          <span class="story-index-num">05</span>
+          <span data-i18n="about.ch5.kicker">Tracking and Guidance</span>
+        </button>
+        <button class="story-index-btn" type="button" data-chapter-target="5">
+          <span class="story-index-num">06</span>
+          <span data-i18n="about.ch6.kicker">Confidence</span>
+        </button>
+      </nav>
 
-<footer>
-  <span>Made by <a href="https://shlok.is-a.dev">Shlok V.</a></span>
-  <span style="margin:0 8px">&middot;</span>
-  <a href="/about.html">About</a>
-  <span style="margin:0 8px">&middot;</span>
-  <a href="/privacy.html">Privacy &amp; security</a>
-</footer>
-</div></body></html>
+      <div class="story-track" id="about-track">
+        <div class="story-stage" id="about-stage">
+          <div class="story-rail" aria-hidden="true"><span class="story-rail-fill"></span></div>
+          <ol class="story-chapters" id="about-chapters">
+            <li class="story-chapter is-active" data-chapter="0" aria-labelledby="about-ch1-title">
+              <div class="chapter-copy">
+                <p class="chapter-kicker"><span class="chapter-num">01</span><span data-i18n="about.ch1.kicker">The Confusion</span></p>
+                <h2 class="chapter-heading" id="about-ch1-title" data-split-words data-i18n="about.ch1.title">A letter arrives. Nobody explains it.</h2>
+                <p class="chapter-body" data-i18n="about.ch1.body">Notices arrive dense with clauses, codes and dates. People set them aside, miss a deadline or pay someone to guess. The confusion is not a personal failing — it is a design problem.</p>
+              </div>
+              <div class="chapter-scene scene-confusion" aria-hidden="true">
+                <div class="scene-paper paper-back"></div>
+                <div class="scene-paper paper-mid"></div>
+                <div class="scene-paper paper-front">
+                  <div class="paper-topline"><span data-i18n="home.visual.file00">FILE 00</span><span data-i18n="home.cap.notice">NOTICE</span></div>
+                  <p class="paper-source" data-i18n="home.visual.source">Electricity department · Final reminder</p>
+                  <div class="paper-lines"><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="paper-stamp" data-i18n="home.visual.notReal">NOT A REAL NOTICE</div>
+                  <div class="paper-foot"><span data-i18n="home.visual.due">Due</span><strong data-i18n="home.visual.dueDate">18 December 2026</strong></div>
+                </div>
+                <span class="float-tag float-tag-a" data-i18n="home.visual.sampleReading">SAMPLE READING</span>
+                <span class="float-tag float-tag-b" data-i18n="home.cap.sample">Sample</span>
+              </div>
+            </li>
+
+            <li class="story-chapter" data-chapter="1" aria-labelledby="about-ch2-title">
+              <div class="chapter-copy">
+                <p class="chapter-kicker"><span class="chapter-num">02</span><span data-i18n="about.ch2.kicker">Introducing Samajh</span></p>
+                <h2 class="chapter-heading" id="about-ch2-title" data-split-words data-i18n="about.ch2.title">Bring the document. Keep your language.</h2>
+                <p class="chapter-body" data-i18n="about.ch2.body">Samajh reads a bill, notice, letter, agreement or circular and lays out what it says, what it asks of you, what it may cost and by when — in any of ten languages, with key facts, deadlines and warnings called out.</p>
+                <p class="chapter-note" data-i18n="about.ch2.note">Plain-language reading in ten languages, with read-aloud and a printable checklist.</p>
+              </div>
+              <div class="chapter-scene scene-samajh" aria-hidden="true">
+                <div class="scene-sheet reading-sheet">
+                  <div class="sheet-head"><span data-i18n="home.visual.sampleReading">SAMPLE READING</span><span data-i18n="home.visual.explained">Explained</span></div>
+                  <h3 data-i18n="home.visual.title">Electricity bill, explained</h3>
+                  <p class="sheet-summary"><span data-i18n="home.visual.summaryA">This notice asks for</span> <strong data-i18n="home.visual.amount">Amount</strong> <span data-i18n="home.visual.summaryB">by</span> <strong data-i18n="home.visual.dueDate">18 December 2026</strong><span data-i18n="home.visual.summaryC">. Paying before 11 December avoids a late fee.</span></p>
+                  <ul class="sheet-facts">
+                    <li><span data-i18n="analysis.facts">Key facts</span><strong data-i18n="home.visual.step1">Check the meter reading against the bill.</strong></li>
+                    <li><span data-i18n="analysis.actions">What to do</span><strong data-i18n="home.visual.step2">Pay through the official portal or office.</strong></li>
+                    <li><span data-i18n="analysis.deadlines">Deadlines</span><strong data-i18n="home.visual.actby">Act by</strong> <span data-i18n="home.visual.actShort">11 Dec 2026</span></li>
+                  </ul>
+                </div>
+                <ul class="lang-chips">
+                  <li>English</li><li lang="hi">हिंदी</li><li lang="mr">मराठी</li><li lang="ta">தமிழ்</li><li lang="te">తెలుగు</li>
+                  <li lang="bn">বাংলা</li><li lang="gu">ગુજરાતી</li><li lang="kn">ಕನ್ನಡ</li><li lang="ml">മലയാളം</li><li lang="pa">ਪੰਜਾਬੀ</li>
+                </ul>
+              </div>
+            </li>
+
+            <li class="story-chapter" data-chapter="2" aria-labelledby="about-ch3-title">
+              <div class="chapter-copy">
+                <p class="chapter-kicker"><span class="chapter-num">03</span><span data-i18n="about.ch3.kicker">Discovering SARTHI</span></p>
+                <h2 class="chapter-heading" id="about-ch3-title" data-split-words data-i18n="about.ch3.title">A guide that plans, shows its work and waits for you.</h2>
+                <p class="chapter-body" data-i18n="about.ch3.body">SARTHI is the conversational workspace at the centre of Samajh. Ask in your own words; it can read a document, explain a form, keep track of paperwork, suggest schemes, fill supported forms locally or search for an office. Its activity is visible, and anything that could affect the outside world waits for your explicit approval.</p>
+                <p class="chapter-note" data-i18n="about.ch3.note">The assistant is not connected to government systems by default. When the agent engine is not configured, the workspace says so honestly.</p>
+              </div>
+              <div class="chapter-scene scene-sarthi" aria-hidden="true">
+                <div class="scene-sheet chat-sheet">
+                  <div class="chat-head"><span data-i18n="sarthi.title">Ask SARTHI to walk through it with you.</span><span class="chat-engine" data-i18n="sarthi.engine.notConnected">Agent engine not connected yet</span></div>
+                  <div class="chat-activity">
+                    <p class="mini-kicker" data-i18n="sarthi.activity.title">Agent activity</p>
+                    <ul>
+                      <li><span class="activity-dot"></span><span data-i18n="sarthi.kind.reading_documents">Reading documents</span></li>
+                      <li><span class="activity-dot"></span><span data-i18n="sarthi.kind.preparing_forms">Preparing forms</span></li>
+                    </ul>
+                  </div>
+                  <div class="chat-approval">
+                    <strong data-i18n="sarthi.approval.title">Review and approval</strong>
+                    <p data-i18n="sarthi.approval.confirmHint">Approval is required before any action that could affect a form, application or outside system.</p>
+                  </div>
+                  <div class="cap-chips">
+                    <span data-i18n="tab.doc">Read a document</span>
+                    <span data-i18n="tab.forms">Forms &amp; guide</span>
+                    <span data-i18n="tab.track">My paperwork</span>
+                    <span data-i18n="tab.foryou">For you</span>
+                    <span data-i18n="tab.autofill">Auto-fill</span>
+                    <span data-i18n="tab.centres">Find a centre</span>
+                  </div>
+                </div>
+              </div>
+            </li>
+
+            <li class="story-chapter" data-chapter="3" aria-labelledby="about-ch4-title">
+              <div class="chapter-copy">
+                <p class="chapter-kicker"><span class="chapter-num">04</span><span data-i18n="about.ch4.kicker">Documents and Forms</span></p>
+                <h2 class="chapter-heading" id="about-ch4-title" data-split-words data-i18n="about.ch4.title">Know what to gather before you go.</h2>
+                <p class="chapter-body" data-i18n="about.ch4.body">Guidance separates compulsory documents from optional ones, lists costs to plan for, estimated time and warnings. Saved scans can be kept in an encrypted vault and auto-delete after 30 days. Auto-fill profiles stay encrypted in your own browser.</p>
+              </div>
+              <div class="chapter-scene scene-docs" aria-hidden="true">
+                <div class="scene-sheet checklist-sheet">
+                  <div class="sheet-head"><span data-i18n="home.cap.checklist">Checklist</span><span data-i18n="home.cap.sample">Sample</span></div>
+                  <div class="check-row"><span class="check-box">✓</span><span data-i18n="home.cap.proofId">Proof of identity</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                  <div class="check-row"><span class="check-box">✓</span><span data-i18n="home.cap.proofAddr">Proof of address</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                  <div class="check-row"><span class="check-box is-empty"></span><span data-i18n="home.cap.extraCopy">Extra copy</span><em class="is-optional" data-i18n="home.cap.optional">Optional</em></div>
+                  <p class="mini-note" data-i18n="home.cap.encrypted">Encrypted on this device</p>
+                </div>
+                <div class="scene-sheet verify-sheet">
+                  <p class="mini-kicker" data-i18n="home.cap.cost">Cost</p>
+                  <strong data-i18n="home.cap.time">Time</strong>
+                  <p data-i18n="sheet.verify">Always verify on the official portal before you act.</p>
+                </div>
+              </div>
+            </li>
+
+            <li class="story-chapter" data-chapter="4" aria-labelledby="about-ch5-title">
+              <div class="chapter-copy">
+                <p class="chapter-kicker"><span class="chapter-num">05</span><span data-i18n="about.ch5.kicker">Tracking and Guidance</span></p>
+                <h2 class="chapter-heading" id="about-ch5-title" data-split-words data-i18n="about.ch5.title">Keep the thread from one step to the next.</h2>
+                <p class="chapter-body" data-i18n="about.ch5.body">Add the applications you are waiting on, with status, reference number, office and target date. Reminders and alerts show what needs attention; recommendations suggest schemes that fit your profile; the centre directory helps you find where to go — with sample data clearly marked.</p>
+              </div>
+              <div class="chapter-scene scene-tracking" aria-hidden="true">
+                <div class="scene-sheet timeline-sheet">
+                  <div class="sheet-head"><span data-i18n="dash.paperwork.title">Applications in progress</span><span class="sample-chip" data-i18n="home.cap.sample">Sample</span></div>
+                  <ol class="mini-timeline">
+                    <li><span class="timeline-dot"></span><span data-i18n="status.started">Started</span></li>
+                    <li><span class="timeline-dot"></span><span data-i18n="status.submitted">Submitted</span></li>
+                    <li class="is-current"><span class="timeline-dot"></span><span data-i18n="status.under_review">Under review</span></li>
+                  </ol>
+                  <p class="mini-reminder"><span class="timeline-dot is-alert"></span><span data-i18n="home.cap.targetReminder">Target date · Reminder set</span></p>
+                  <p class="mini-note" data-i18n="dash.paperwork.note">Tracking is maintained by you in Samajh. It is not an official government status.</p>
+                </div>
+                <div class="scene-sheet centre-sheet">
+                  <p class="mini-kicker" data-i18n="dash.centres.kicker">Find a centre</p>
+                  <h3 data-i18n="dash.centres.title">Where to go next</h3>
+                  <p data-i18n="home.cap.centres">Search the office directory and plan where to go.</p>
+                </div>
+              </div>
+            </li>
+
+            <li class="story-chapter" data-chapter="5" aria-labelledby="about-ch6-title">
+              <div class="chapter-copy">
+                <p class="chapter-kicker"><span class="chapter-num">06</span><span data-i18n="about.ch6.kicker">Confidence</span></p>
+                <h2 class="chapter-heading" id="about-ch6-title" data-split-words data-i18n="about.ch6.title">Know the next step. Keep the proof.</h2>
+                <p class="chapter-body" data-i18n="about.ch6.body">The goal is not to replace official offices or decisions. It is to help you understand what you are holding, prepare what you need and move forward with a clear next step — while keeping your documents and choices in your hands.</p>
+              </div>
+              <div class="chapter-scene scene-confidence" aria-hidden="true">
+                <div class="scene-paper final-back"></div>
+                <div class="scene-sheet final-sheet">
+                  <div class="sheet-head"><span data-i18n="home.visual.explained">Explained</span><span class="plain-seal" data-i18n="home.visual.stamp">Plain language</span></div>
+                  <h3 data-i18n="home.visual.title">Electricity bill, explained</h3>
+                  <p data-i18n="home.visual.step3">Save the receipt with your records.</p>
+                  <div class="final-checks">
+                    <span data-i18n="home.cap.checklist">Checklist</span>
+                    <span data-i18n="home.cap.targetReminder">Target date · Reminder set</span>
+                  </div>
+                  <p class="mini-note" data-i18n="home.trust.note">AI guidance is a starting point, not an official decision. Verify every fee, document and deadline on the official government portal before you act.</p>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="about-cta" aria-labelledby="about-cta-title">
+      <p class="about-eyebrow"><span class="about-mark" aria-hidden="true"></span><span data-i18n="home.close.eyebrow">Start with one document or one question</span></p>
+      <h2 class="about-cta-title" id="about-cta-title" data-i18n="about.cta.title">Understanding is the first step.</h2>
+      <p class="about-cta-body" data-i18n="about.cta.body">Open the Samajh desk, bring the letter or form that has been waiting, and take it one clear step at a time.</p>
+      <div class="about-cta-actions">
+        <a class="about-btn" href="/#app" data-i18n="home.ctaOpen">Open SARTHI</a>
+        <a class="about-link-btn" href="/privacy.html" data-i18n="privacy.link">Privacy &amp; security</a>
+      </div>
+    </section>
+
+    <footer class="about-footer">
+      <p>Made by Unno</p>
+    </footer>
+  </main>
+
+  <script src="/i18n-en.js"></script>
+  <script src="/i18n-hi.js"></script>
+  <script src="/i18n-mr.js"></script>
+  <script src="/i18n-ta.js"></script>
+  <script src="/i18n-te.js"></script>
+  <script src="/i18n-bn.js"></script>
+  <script src="/i18n-gu.js"></script>
+  <script src="/i18n-kn.js"></script>
+  <script src="/i18n-ml.js"></script>
+  <script src="/i18n-pa.js"></script>
+  <script src="/pages-i18n.js"></script>
+  <script src="/about.js" defer></script>
+</body>
+</html>

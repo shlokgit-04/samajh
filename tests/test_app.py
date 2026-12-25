@@ -373,6 +373,19 @@ def test_scheme_details(client):
     assert client.get("/api/schemes/not-real").status_code == 404
 
 
+def test_public_discovery_catalog_contains_existing_search_fields(client):
+    response = client.get("/api/schemes")
+    assert response.status_code == 200
+    scholarship = next(scheme for scheme in response.json()["schemes"] if scheme["id"] == "nsp-scholarships")
+    details = client.get("/api/schemes/nsp-scholarships").json()
+    for key in ("eligibility", "documents", "official_url", "needs_verification", "warnings"):
+        assert scholarship[key] == details[key]
+    centres = client.get("/api/centres?limit=100").json()["centres"]
+    assert len(centres) > 8
+    assert len({centre["id"] for centre in centres}) == len(centres)
+    assert len(client.get("/api/centres?limit=1").json()["centres"]) == 1
+
+
 # ---------------------------------------------------------------- centres + forms
 
 def test_forms_directory(client):
@@ -383,6 +396,8 @@ def test_forms_directory(client):
     assert "pan-new" in ids and "pm-kisan" in ids
     pan = next(f for f in forms if f["id"] == "pan-new")
     assert pan["where_to_go"]
+    assert pan["documents"] and pan["official_url"]
+    assert pan["warnings"]
 
 
 def test_centres_search_by_service_and_area(client):

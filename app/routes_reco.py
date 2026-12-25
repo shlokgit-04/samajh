@@ -88,6 +88,11 @@ async def list_forms():
                 "where_to_go": (f.get("where_to_go") or {}).get("office", "")
                 if isinstance(f.get("where_to_go"), dict) else "",
                 "processing_time": f.get("processing_time", ""),
+                "summary": f.get("mode_reason", ""),
+                "documents": f.get("compulsory_documents", f.get("documents", [])),
+                "warnings": f.get("warnings", []),
+                "official_url": f.get("official_url", ""),
+                "needs_verification": f.get("needs_verification", True),
             }
             for f in db.get_forms()
         ]
@@ -98,7 +103,18 @@ async def list_forms():
 async def list_schemes():
     return {
         "schemes": [
-            {"id": s["id"], "name": s["name"], "profiles": s.get("profiles", []), "summary": s.get("summary", "")}
+            {
+                "id": s["id"],
+                "name": s["name"],
+                "profiles": s.get("profiles", []),
+                "summary": s.get("summary", ""),
+                "eligibility": s.get("eligibility", []),
+                "documents": s.get("documents", []),
+                "warnings": s.get("warnings", []),
+                "where_to_go": s.get("where_to_go", {}),
+                "official_url": s.get("official_url", ""),
+                "needs_verification": s.get("needs_verification", True),
+            }
             for s in db.get_schemes()
         ]
     }
@@ -119,15 +135,13 @@ async def centres(
     request: Request,
     service: str = Query(default="", max_length=60),
     area: str = Query(default="", max_length=100),
-    limit: int = Query(default=30, ge=1, le=100),
+    limit: int = Query(default=8, ge=1, le=100),
 ):
     """Office/centre directory filtered by service and area keywords."""
     if not security.rate_limiter.allow("chat", security.client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests just now. Please wait a minute.")
     all_centres = db.get_centres()
-    found = tools.find_centres(all_centres, service=service, area=area)
-    if limit < len(found):
-        found = found[:limit]
+    found = tools.find_centres(all_centres, service=service, area=area, limit=limit)
     return {
         "centres": found,
         "count": len(found),

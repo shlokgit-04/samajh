@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy & Security — Samajh</title>
 <style>
-:root { --paper:#F3EEE3; --tray:#EAE3D4; --ink:#1C1A17; --soft-ink:#5A554B; --rule:#CFC6B3; --vermilion:#B8371F; --ledger:#2F5D4A; --serif:"Instrument Serif","Noto Serif Devanagari",Georgia,serif; --sans:"Hanken Grotesk","Noto Sans Devanagari","Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; }
+:root { --paper:#F3EEE3; --tray:#EAE3D4; --ink:#1C1A17; --soft-ink:#5A554B; --rule:#CFC6B3; --vermilion:#B8371F; --ledger:#2F5D4A; --serif:"Instrument Serif","Noto Serif Devanagari","Noto Serif Tamil","Noto Serif Telugu","Noto Serif Bengali","Noto Serif Gujarati","Noto Serif Kannada","Noto Serif Malayalam","Noto Serif Gurmukhi",Georgia,serif; --sans:"Hanken Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi","Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); line-height:1.65; }
 .wrap { max-width:760px; margin:0 auto; padding:28px 22px 56px; }
 header { border-bottom:1px solid var(--rule); padding:6px 0 18px; margin-bottom:22px; display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
 .brand { font-family:var(--serif); font-size:30px; }
-.brand .dev { color:var(--vermilion); }
+.brand .dev { color:var(--vermilion); font-size:.72em; }
 h1 { font-family:var(--serif); font-size:34px; margin:6px 0 4px; }
 h2 { font-family:var(--serif); font-size:22px; margin-top:30px; }
 p, li { font-size:15.5px; }
@@ -26,57 +26,69 @@ footer a { color:var(--soft-ink); }
 .updated { font-family:var(--mono); font-size:12px; color:var(--soft-ink); }
 </style>
 </head>
-<body><div class="wrap">
+<body data-title-key="privacy.pageTitle"><div class="wrap">
 <header>
-  <div class="brand">Samajh<span class="dev">.</span></div>
-  <a href="/">&larr; Back to Samajh</a>
+  <div class="brand">Samajh <span class="dev" lang="hi">समझ</span></div>
+  <a href="/"><span aria-hidden="true">&larr;</span> <span data-i18n="privacy.back">Back to Samajh</span></a>
 </header>
 
-<h1>Privacy &amp; Security</h1>
-<p class="updated">Last updated: 11 November 2026</p>
-<p>Samajh (समझ) helps you deal with confusing Indian paperwork. This policy explains, in plain language, what the app stores, what it never stores, and what you control.</p>
+<h1 data-i18n="privacy.title">Privacy &amp; Security</h1>
+<p class="updated" data-i18n="privacy.updated">Last updated: 11 November 2026</p>
+<p data-i18n="privacy.intro">Samajh (समझ) helps you deal with confusing Indian paperwork. This policy explains, in plain language, what the app stores, what it never stores, and what you control.</p>
 
-<h2>The short version</h2>
+<h2 data-i18n="privacy.shortTitle">The short version</h2>
 <div class="card">
 <ul>
-<li>Documents you save in the vault are encrypted at rest, with a key derived for your account only.</li>
-<li>Autofill profiles are encrypted inside <em>your browser</em> with a key made from your own passphrase. The passphrase never leaves your device; the server stores only ciphertext it cannot open.</li>
-<li>Saved scans auto-delete after 30 days, or the moment you delete them.</li>
-<li>Passwords are hashed with bcrypt. Plaintext passwords are never stored or logged.</li>
-<li>No data is sold, and there are no ads or third-party tracking cookies.</li>
-<li>You can export everything, or erase your whole account, yourself, from the Account panel.</li>
+<li data-i18n="privacy.short.1">Documents you save in the vault are encrypted at rest, with a key derived for your account only.</li>
+<li data-i18n="privacy.short.2">Autofill profiles are encrypted inside your browser with a key made from your own passphrase. The passphrase never leaves your device; the server stores only ciphertext it cannot open.</li>
+<li data-i18n="privacy.short.3">Saved scans auto-delete after 30 days, or the moment you delete them.</li>
+<li data-i18n="privacy.short.4">Passwords are hashed with bcrypt. Plaintext passwords are never stored or logged.</li>
+<li data-i18n="privacy.short.5">No data is sold, and there are no ads or third-party tracking cookies.</li>
+<li data-i18n="privacy.short.6">You can export everything, or erase your whole account, yourself, from the Account panel.</li>
 </ul>
 </div>
 
-<h2>What is collected</h2>
+<h2 data-i18n="privacy.collectedTitle">What is collected</h2>
 <ul>
-<li><strong>Account details:</strong> your name and email, plus optional phone, area and language preference, when you create an account.</li>
-<li><strong>Documents you upload:</strong> scans and files you choose to save. Each one is encrypted with Fernet using a key derived only for your account (HKDF-SHA256), so one user's vault is unreadable even if another user's key material leaks.</li>
-<li><strong>Autofill profile values:</strong> encrypted in your browser with AES-256-GCM (key from your passphrase via PBKDF2-SHA256, 250,000 iterations) before anything is sent. Confidential values never leave your device unencrypted.</li>
-<li><strong>Security log:</strong> sign-in attempts are recorded with your email, the action taken, and your IP address. Never passwords, never document contents.</li>
-<li><strong>Tracker entries:</strong> the applications, offices, dates and reminders you add yourself.</li>
+<li><strong data-i18n="privacy.collected.1.label">Account details:</strong> <span data-i18n="privacy.collected.1.text">your name and email, plus optional phone, area and language preference, when you create an account.</span></li>
+<li><strong data-i18n="privacy.collected.2.label">Documents you upload:</strong> <span data-i18n="privacy.collected.2.text">scans and files you choose to save. Each one is encrypted with Fernet using a key derived only for your account (HKDF-SHA256), so one user's vault is unreadable even if another user's key material leaks.</span></li>
+<li><strong data-i18n="privacy.collected.3.label">Autofill profile values:</strong> <span data-i18n="privacy.collected.3.text">encrypted in your browser with AES-256-GCM (key from your passphrase via PBKDF2-SHA256, 250,000 iterations) before anything is sent. Confidential values never leave your device unencrypted.</span></li>
+<li><strong data-i18n="privacy.collected.4.label">Security log:</strong> <span data-i18n="privacy.collected.4.text">sign-in attempts are recorded with your email, the action taken, and your IP address. Never passwords, never document contents.</span></li>
+<li><strong data-i18n="privacy.collected.5.label">Tracker entries:</strong> <span data-i18n="privacy.collected.5.text">the applications, offices, dates and reminders you add yourself.</span></li>
 </ul>
 
-<h2>How documents are processed</h2>
-<p>When you ask Samajh to read a document, the file's contents are sent to Google's Gemma model through the Gemini API to produce your explanation. Contents are not sold and are not used for advertising. Vault copies stay encrypted on Samajh's own storage and auto-delete after 30 days, or immediately when you delete them.</p>
+<h2 data-i18n="privacy.processTitle">How documents are processed</h2>
+<p data-i18n="privacy.process">When you ask Samajh to read a document, the file's contents are sent to Google's Gemma model through the Gemini API to produce your explanation. Contents are not sold and are not used for advertising. Vault copies stay encrypted on Samajh's own storage and auto-delete after 30 days, or immediately when you delete them.</p>
 
-<h2>Cookies</h2>
-<p>Samajh sets exactly one cookie: your session token. It is httpOnly, SameSite=Strict, and Secure on the live deployment. There are no analytics or advertising cookies.</p>
+<h2 data-i18n="privacy.cookiesTitle">Cookies</h2>
+<p data-i18n="privacy.cookies">Samajh sets exactly one cookie: your session token. It is httpOnly, SameSite=Strict, and Secure on the live deployment. There are no analytics or advertising cookies.</p>
 
-<h2>Your rights</h2>
+<h2 data-i18n="privacy.rightsTitle">Your rights</h2>
 <ul>
-<li><strong>Export:</strong> download everything tied to your account from the Account panel (<code>/api/auth/export</code>).</li>
-<li><strong>Erasure:</strong> delete your entire account, including every saved scan and profile, from the Account panel (<code>DELETE /api/auth/me</code>).</li>
+<li><strong data-i18n="privacy.rights.1.label">Export:</strong> <span data-i18n="privacy.rights.1.text">download everything tied to your account from the Account panel (/api/auth/export).</span></li>
+<li><strong data-i18n="privacy.rights.2.label">Erasure:</strong> <span data-i18n="privacy.rights.2.text">delete your entire account, including every saved scan and profile, from the Account panel (DELETE /api/auth/me).</span></li>
 </ul>
 
-<h2>Contact</h2>
-<p>Questions about this policy: <a href="mailto:vaneshlok04@gmail.com">vaneshlok04@gmail.com</a>.</p>
+<h2 data-i18n="privacy.contactTitle">Contact</h2>
+<p><span data-i18n="privacy.contactPrefix">Questions about this policy:</span> <a href="mailto:vaneshlok04@gmail.com">vaneshlok04@gmail.com</a>.</p>
 
 <footer>
-  <span>Made by <a href="https://shlok.is-a.dev">Shlok V.</a></span>
+  <span>Made by Unno</span>
   <span style="margin:0 8px">&middot;</span>
-  <a href="/about.html">About</a>
+  <a href="/about.html" data-i18n="footer.about">About</a>
   <span style="margin:0 8px">&middot;</span>
-  <a href="/privacy.html">Privacy &amp; security</a>
+  <a href="/privacy.html" data-i18n="privacy.link">Privacy &amp; security</a>
 </footer>
-</div></body></html>
+</div>
+<script src="/i18n-en.js"></script>
+<script src="/i18n-hi.js"></script>
+<script src="/i18n-mr.js"></script>
+<script src="/i18n-ta.js"></script>
+<script src="/i18n-te.js"></script>
+<script src="/i18n-bn.js"></script>
+<script src="/i18n-gu.js"></script>
+<script src="/i18n-kn.js"></script>
+<script src="/i18n-ml.js"></script>
+<script src="/i18n-pa.js"></script>
+<script src="/pages-i18n.js"></script>
+</body></html>

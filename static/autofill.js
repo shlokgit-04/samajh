@@ -8,6 +8,16 @@
 
 const $ = (id) => document.getElementById(id);
 
+function tr(key, fallback, vars = {}) {
+  let text = fallback;
+  if (typeof window !== "undefined" && typeof window.SAMAJH_T === "function") {
+    const value = window.SAMAJH_T(key);
+    if (value && value !== key) text = String(value);
+  }
+  return String(text).replace(/\{([a-zA-Z0-9_]+)\}/g, (m, name) =>
+    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? "") : m);
+}
+
 /* ---------- PII masking (mirrors the server rules) ---------- */
 const MASK_RULES = [
   { name: "aadhaar", re: /(?<!\d)(\d{4})[ -]?(\d{4})[ -]?(\d{4})(?!\d)/g, out: (m) => "•••• •••• " + m[3] },
@@ -449,13 +459,40 @@ function ensureLegacyRecoveryButton() {
   btn.id = "af-legacy-recover-btn";
   btn.type = "button";
   btn.className = "link-btn";
-  btn.textContent = "Recover an older unlinked profile";
+  btn.textContent = tr("af.recover", "Recover an older unlinked profile");
   btn.hidden = true;
   btn.addEventListener("click", recoverLegacyProfile);
   const host = $("af-profile-body");
   if (host && typeof host.appendChild === "function") host.appendChild(btn);
   legacyRecoveryBtn = btn;
   return legacyRecoveryBtn;
+}
+
+function autofillSummary() {
+  const owner = normalizeUserId(userIdOf(currentUser));
+  const activeProfile = activeProfileForCurrentUser();
+  const template = activeProfile ? currentTemplate() : null;
+  let hasProfile = false;
+  if (owner) {
+    try { hasProfile = Boolean(localStorage.getItem(profileStorageKey(owner))); } catch { /* ignore */ }
+  }
+  return {
+    signedIn: Boolean(owner),
+    hasProfile,
+    unlocked: Boolean(profile && profileOwnerId && ownerMatchesCurrent(profileOwnerId)),
+    templateCount: Array.isArray(templates) ? templates.length : 0,
+    prepared: template?.fields.some((field) => valueFor(field.profile, activeProfile))
+      ? { name: template.name, missing: template.fields.filter((field) => field.required && !valueFor(field.profile, activeProfile)).length }
+      : null,
+  };
+}
+
+function publishAutofillSummary() {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  try {
+    if (typeof CustomEvent !== "function") return;
+    window.dispatchEvent(new CustomEvent("samajh:autofill-summary", { detail: autofillSummary() }));
+  } catch { /* ignore */ }
 }
 
 function updateAccountUI() {
@@ -467,27 +504,28 @@ function updateAccountUI() {
   }
   if (hint) {
     if (!owner) {
-      hint.textContent = "Sign in to create or unlock your encrypted profile.";
+      hint.textContent = tr("af.hint.signin", "Sign in to create or unlock your encrypted profile.");
     } else if (hasOwn) {
-      hint.textContent = "A saved encrypted profile is on this device. Enter your passphrase to unlock it.";
+      hint.textContent = tr("af.hint.hasOwn", "A saved encrypted profile is on this device. Enter your passphrase to unlock it.");
     } else {
-      hint.textContent = "Create or unlock a profile with a passphrase. The passphrase never leaves this device.";
+      hint.textContent = tr("af.hint.create", "Create or unlock a profile with a passphrase. The passphrase never leaves this device.");
     }
   }
   const btn = ensureLegacyRecoveryButton();
   if (btn) btn.hidden = !(owner && legacyProfileExists());
+  publishAutofillSummary();
 }
 
 /* ---------- lock / unlock ---------- */
 async function unlock() {
   const owner = normalizeUserId(userIdOf(currentUser));
   if (!owner) {
-    toast("Sign in to unlock your encrypted profile.");
+    toast(tr("af.toast.signinUnlock", "Sign in to unlock your encrypted profile."));
     return;
   }
   const pass = $("af-passphrase").value;
   if (!pass || pass.length < 8) {
-    toast("Use a passphrase of at least 8 characters.");
+    toast(tr("af.toast.passLength", "Use a passphrase of at least 8 characters."));
     return;
   }
   const epoch = authEpoch;
@@ -500,12 +538,12 @@ async function unlock() {
       if (epoch !== authEpoch || !ownerMatchesCurrent(owner)) return;
       profile = decrypted && typeof decrypted === "object" ? decrypted : {};
       localBundle = record.bundle;
-      toast("Profile unlocked.");
+      toast(tr("af.toast.unlocked", "Profile unlocked."));
     } else {
       if (epoch !== authEpoch || !ownerMatchesCurrent(owner)) return;
       profile = {};
       localBundle = null;
-      toast("New secure profile created. Fill it and save.");
+      toast(tr("af.toast.created", "New secure profile created. Fill it and save."));
     }
     passphrase = pass;
     profileOwnerId = owner;
@@ -516,11 +554,11 @@ async function unlock() {
   } catch (e) {
     if (epoch !== authEpoch || !ownerMatchesCurrent(owner)) return;
     if (e && e.message === "owner-mismatch") {
-      toast("The stored profile belongs to another account and was not opened.");
+      toast(tr("af.toast.ownerMismatch", "The stored profile belongs to another account and was not opened."));
     } else if (e && e.message === "corrupt-profile") {
-      toast("The stored profile data is damaged and was not opened.");
+      toast(tr("af.toast.corrupt", "The stored profile data is damaged and was not opened."));
     } else {
-      toast("Wrong passphrase for the saved profile.");
+      toast(tr("af.toast.wrongPass", "Wrong passphrase for the saved profile."));
     }
   }
 }
@@ -528,16 +566,16 @@ async function unlock() {
 async function recoverLegacyProfile() {
   const owner = normalizeUserId(userIdOf(currentUser));
   if (!owner) {
-    toast("Sign in to recover an older profile into your account.");
+    toast(tr("af.toast.signinRecover", "Sign in to recover an older profile into your account."));
     return;
   }
   const pass = $("af-passphrase").value;
   if (!pass || pass.length < 8) {
-    toast("Enter the older profile's passphrase (at least 8 characters).");
+    toast(tr("af.toast.oldPassLength", "Enter the older profile's passphrase (at least 8 characters)."));
     return;
   }
   const confirmed = typeof window.confirm === "function"
-    ? window.confirm("This older profile is not linked to any account. Recover it only if you know it is yours. It will be encrypted for your signed-in account on this device.")
+    ? window.confirm(tr("af.confirmRecover", "This older profile is not linked to any account. Recover it only if you know it is yours. It will be encrypted for your signed-in account on this device."))
     : false;
   if (!confirmed) return;
   const epoch = authEpoch;
@@ -546,7 +584,7 @@ async function recoverLegacyProfile() {
   let legacy;
   try { legacy = localStorage.getItem(LEGACY_LS_LOCAL_BLOB); } catch { legacy = null; }
   if (!legacy) {
-    toast("No older unlinked profile was found.");
+    toast(tr("af.toast.noLegacy", "No older unlinked profile was found."));
     updateAccountUI();
     return;
   }
@@ -555,19 +593,19 @@ async function recoverLegacyProfile() {
     values = await decryptLegacyBundle(pass, legacy);
   } catch {
     if (epoch === authEpoch && ownerMatchesCurrent(owner)) {
-      toast("Could not unlock the older profile with that passphrase.");
+      toast(tr("af.toast.legacyUnlockFail", "Could not unlock the older profile with that passphrase."));
     }
     return;
   }
   if (epoch !== authEpoch || !ownerMatchesCurrent(owner)) return;
   if (!values || typeof values !== "object" || Array.isArray(values)) {
-    toast("The older profile could not be read safely.");
+    toast(tr("af.toast.legacyUnsafe", "The older profile could not be read safely."));
     return;
   }
   let existing = null;
   try { existing = readProfileRecord(owner); } catch { existing = true; }
   if (existing) {
-    toast("This account already has a profile. It was not overwritten.");
+    toast(tr("af.toast.alreadyOwned", "This account already has a profile. It was not overwritten."));
     return;
   }
   const bundle = await encryptProfile(pass, values, owner);
@@ -576,7 +614,7 @@ async function recoverLegacyProfile() {
     writeProfileRecord(owner, bundle);
   } catch {
     if (epoch === authEpoch && ownerMatchesCurrent(owner)) {
-      toast("Could not save the recovered profile on this device. The older profile was preserved.");
+      toast(tr("af.toast.recoverSaveFail", "Could not save the recovered profile on this device. The older profile was preserved."));
     }
     return;
   }
@@ -593,11 +631,13 @@ async function recoverLegacyProfile() {
   renderProfileFields();
   renderFillGrid();
   updateAccountUI();
-  toast("Older profile recovered into your account.");
+  toast(tr("af.toast.recovered", "Older profile recovered into your account."));
 }
 
 function setUnlocked(on) {
-  $("af-lock-badge").textContent = on ? "Unlocked · encrypted on this device" : "Locked";
+  $("af-lock-badge").textContent = on
+    ? tr("af.badge.unlocked", "Unlocked · encrypted on this device")
+    : tr("af.badge.locked", "Locked");
   $("af-lock-badge").dataset.locked = on ? "false" : "true";
   $("af-lock-hint").hidden = on;
   $("af-profile-fields").hidden = !on;
@@ -623,9 +663,13 @@ function setUnlocked(on) {
     const printHost = document.getElementById("af-print-host");
     if (printHost) printHost.innerHTML = "";
     const note = $("af-sync-note");
-    if (note) note.textContent = "";
+    if (note) {
+      note.textContent = "";
+      delete note.dataset.afNoteKey;
+    }
     renderFillGrid();
   }
+  publishAutofillSummary();
 }
 
 function lockProfile() {
@@ -945,21 +989,21 @@ async function saveProfile() {
   if (!passphrase || profile === null) return;
   const values = collectProfileValues();
   if (!Object.values(values).some((v) => String(v || "").trim())) {
-    toast("Fill at least one value before saving.");
+    toast(tr("af.toast.noValues", "Fill at least one value before saving."));
     return;
   }
   let bundle;
   try {
     bundle = await encryptProfile(passphrase, values, owner);
   } catch {
-    if (ownerMatchesCurrent(owner)) toast("Could not encrypt the profile.");
+    if (ownerMatchesCurrent(owner)) toast(tr("af.toast.encryptFail", "Could not encrypt the profile."));
     return;
   }
   if (epoch !== authEpoch || !ownerMatchesCurrent(owner)) return;
   try {
     writeProfileRecord(owner, bundle);
   } catch {
-    toast("Could not save the encrypted profile on this device.");
+    toast(tr("af.toast.saveFail", "Could not save the encrypted profile on this device."));
     return;
   }
   localBundle = bundle;
@@ -967,7 +1011,12 @@ async function saveProfile() {
 
   // optional server sync: ciphertext only, the server cannot open it
   const note = $("af-sync-note");
-  note.textContent = "Saved on this device (encrypted).";
+  const setSyncNote = (key, fallback) => {
+    if (!note) return;
+    note.dataset.afNoteKey = key;
+    note.textContent = tr(key, fallback);
+  };
+  setSyncNote("af.note.savedLocal", "Saved on this device (encrypted).");
   if (ownerMatchesCurrent(owner)) {
     const status = await syncBundleToVault(bundle, owner, epoch);
     if (status === "mismatch" || status === "expired") {
@@ -978,17 +1027,18 @@ async function saveProfile() {
     // account's state untouched and abort silently.
     if (epoch !== authEpoch || !ownerMatchesCurrent(owner)) return;
     if (status === "synced") {
-      note.textContent = "Saved encrypted on this device + encrypted copy on the server (it cannot be read there).";
+      setSyncNote("af.note.savedSynced", "Saved encrypted on this device + encrypted copy on the server (it cannot be read there).");
     } else if (status === "signed_out") {
-      note.textContent = "Saved encrypted on this device.";
+      setSyncNote("af.note.savedOnly", "Saved encrypted on this device.");
     } else {
-      note.textContent = "Saved encrypted on this device. Server copy skipped (try again after signing in).";
+      setSyncNote("af.note.savedSkipped", "Saved encrypted on this device. Server copy skipped (try again after signing in).");
     }
   }
   if (epoch !== authEpoch || !profileOwnedBy(owner)) return;
   renderProfileFields();
   renderFillGrid();
-  toast("Profile saved, encrypted.");
+  publishAutofillSummary();
+  toast(tr("af.toast.saved", "Profile saved, encrypted."));
 }
 
 /* ---------- profile fields UI ---------- */
@@ -1000,8 +1050,9 @@ function renderProfileFields() {
   PROFILE_FIELDS.forEach((f) => {
     const wrap = document.createElement("label");
     wrap.className = "af-field" + (f.sensitive ? " is-sensitive" : "");
+    const label = tr("af.field." + f.id, f.label);
     const span = document.createElement("span");
-    span.textContent = f.label;
+    span.textContent = label;
     const input = document.createElement("input");
     input.id = "af-f-" + f.id;
     input.type = f.type || "text";
@@ -1014,7 +1065,7 @@ function renderProfileFields() {
       eye.type = "button";
       eye.className = "af-eye";
       eye.textContent = visible ? "👁" : "🙈";
-      eye.setAttribute("aria-label", "Show or hide " + f.label);
+      eye.setAttribute("aria-label", tr("af.eyeAria", "Show or hide {label}", { label }));
       // Keep the input focused while clicking the eye so blur does not
       // re-mask first and turn the intended hide click into another reveal.
       eye.addEventListener("mousedown", (e) => {
@@ -1069,6 +1120,21 @@ function renderProfileFields() {
 }
 
 /* ---------- templates + fill ---------- */
+let templatesLoaded = false;
+
+function refreshTemplateSelectLanguage() {
+  const select = $("af-template-select");
+  if (!select) return;
+  const current = select.value;
+  if (!templates.length) {
+    select.innerHTML = `<option value="">${tr("af.templateUnavailable", "Templates unavailable")}</option>`;
+  } else {
+    select.innerHTML = `<option value="">${tr("af.chooseForm", "Choose a form…")}</option>` +
+      templates.map((t) => `<option value="${t.id}">${t.name}</option>`).join("");
+  }
+  if (current) select.value = current;
+}
+
 async function loadTemplates() {
   const select = $("af-template-select");
   try {
@@ -1078,13 +1144,10 @@ async function loadTemplates() {
   } catch {
     templates = [];
   }
-  select.innerHTML = "";
-  if (!templates.length) {
-    select.innerHTML = '<option value="">Templates unavailable</option>';
-    return;
-  }
-  select.innerHTML = '<option value="">Choose a form…</option>' +
-    templates.map((t) => `<option value="${t.id}">${t.name}</option>`).join("");
+  templatesLoaded = true;
+  refreshTemplateSelectLanguage();
+  publishAutofillSummary();
+  if (!templates.length) return;
   $("af-proof-note").textContent = "";
   renderFillGrid();
 }
@@ -1112,7 +1175,8 @@ function renderFillGrid() {
     return;
   }
   proof.textContent = tpl.proofs && tpl.proofs.length
-    ? "Documents to carry: " + tpl.proofs.join(" · ") + (tpl.office ? ` · Where: ${tpl.office}` : "")
+    ? tr("af.proofsPrefix", "Documents to carry:") + " " + tpl.proofs.join(" · ") +
+      (tpl.office ? ` · ${tr("af.proofOffice", "Where:")} ${tpl.office}` : "")
     : "";
   const fields = tpl.fields.map((f) => {
     const val = valueFor(f.profile, activeProfile);
@@ -1124,8 +1188,11 @@ function renderFillGrid() {
       </label>`;
   }).join("");
   const missing = tpl.fields.filter((f) => f.required && !valueFor(f.profile, activeProfile));
+  const missingText = missing.length === 1
+    ? tr("af.missingOne", "1 required value is missing from your profile — add it above and save.")
+    : tr("af.missingMany", "{n} required values are missing from your profile — add them above and save.", { n: missing.length });
   grid.innerHTML = fields + (missing.length
-    ? `<p class="af-missing muted small">${missing.length} required value${missing.length > 1 ? "s" : ""} missing from your profile — add them above and save.</p>`
+    ? `<p class="af-missing muted small">${missingText}</p>`
     : "");
   const canFill = tpl.fields.some((f) => valueFor(f.profile, activeProfile));
   $("af-copy-btn").disabled = !canFill;
@@ -1156,10 +1223,10 @@ async function copyValues() {
   try {
     await navigator.clipboard.writeText(text);
     if (epoch !== authEpoch || !profileOwnedBy(owner)) return;
-    toast("Filled values copied. Paste them into the real form.");
+    toast(tr("af.toast.copied", "Filled values copied. Paste them into the real form."));
   } catch {
     if (epoch !== authEpoch || !profileOwnedBy(owner)) return;
-    toast("Copy failed. Use the printable sheet instead.");
+    toast(tr("af.toast.copyFail", "Copy failed. Use the printable sheet instead."));
   }
 }
 
@@ -1176,15 +1243,18 @@ async function printSheet() {
   const original = $("af-print-host");
   const host = original || document.createElement("div");
   host.id = "af-print-host";
-  const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const locale = (document.documentElement && document.documentElement.lang) || "en-IN";
+  const date = new Date().toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
   host.innerHTML = `
     <div class="af-sheet">
       <h1>${tpl.name}</h1>
-      <p class="af-sheet-sub">Filled from your encrypted Samajh profile · ${date}</p>
+      <p class="af-sheet-sub">${tr("af.print.sub", "Filled from your encrypted Samajh profile · {date}", { date })}</p>
       <table>
         ${rows.map((r) => `<tr><th>${r.label}</th><td>${r.value}</td></tr>`).join("")}
       </table>
-      <p class="af-sheet-note">Where to submit: ${tpl.office || "see the form guide tab"}</p>
+      <p class="af-sheet-note">${tpl.office
+        ? tr("af.print.where", "Where to submit: {office}", { office: tpl.office })
+        : tr("af.print.whereFallback", "Where to submit: see the form guide tab")}</p>
     </div>`;
   if (epoch !== authEpoch || !profileOwnedBy(owner)) {
     host.innerHTML = "";
@@ -1216,7 +1286,7 @@ async function downloadValues() {
   a.download = "samajh-filled-" + tpl.id + ".json";
   a.click();
   URL.revokeObjectURL(a.href);
-  toast("Values downloaded to this device only.");
+  toast(tr("af.toast.downloaded", "Values downloaded to this device only."));
 }
 
 /* ---------- auth state from app.js (single source of truth) ---------- */
@@ -1263,6 +1333,56 @@ window.addEventListener("samajh:auth-invalidated", () => {
   lockProfile();
 });
 
+window.addEventListener("samajh:i18n", () => {
+  updateAccountUI();
+  if (legacyRecoveryBtn) {
+    legacyRecoveryBtn.textContent = tr("af.recover", "Recover an older unlinked profile");
+  }
+  const unlocked = Boolean(profile && profileOwnerId && ownerMatchesCurrent(profileOwnerId));
+  const badge = $("af-lock-badge");
+  if (badge) {
+    badge.textContent = unlocked
+      ? tr("af.badge.unlocked", "Unlocked · encrypted on this device")
+      : tr("af.badge.locked", "Locked");
+  }
+  const note = $("af-sync-note");
+  if (note && note.dataset.afNoteKey) {
+    const key = note.dataset.afNoteKey;
+    const fallbacks = {
+      "af.note.savedLocal": "Saved on this device (encrypted).",
+      "af.note.savedSynced": "Saved encrypted on this device + encrypted copy on the server (it cannot be read there).",
+      "af.note.savedOnly": "Saved encrypted on this device.",
+      "af.note.savedSkipped": "Saved encrypted on this device. Server copy skipped (try again after signing in).",
+    };
+    note.textContent = tr(key, fallbacks[key] || "");
+  }
+  if (templatesLoaded) refreshTemplateSelectLanguage();
+  if (unlocked) {
+    // Preserve any unsaved edits the user has typed, including revealed
+    // sensitive fields, across a language switch.
+    const draft = {};
+    PROFILE_FIELDS.forEach((f) => {
+      const el = $("af-f-" + f.id);
+      if (el) draft[f.id] = el.value;
+    });
+    renderProfileFields();
+    PROFILE_FIELDS.forEach((f) => {
+      if (!Object.prototype.hasOwnProperty.call(draft, f.id)) return;
+      const el = $("af-f-" + f.id);
+      // Never restore a real value into a field that should be masked. The
+      // key is only copied when the field was visible (not sensitive or
+      // currently revealed); masked display text is safe either way.
+      if (!el) return;
+      if (f.sensitive && !revealed.has(f.id)) {
+        el.value = maskValue(originalValue(f.id));
+      } else {
+        el.value = draft[f.id];
+      }
+    });
+  }
+  renderFillGrid();
+});
+
 function revalidateOnReturn() {
   markAuthStale();
   const sync = authSyncController();
@@ -1303,21 +1423,33 @@ function init() {
       const el = $("af-f-" + f.id);
       if (el) el.value = "";
     });
-    toast("Fields cleared. Save to keep the empty profile.");
+    toast(tr("af.toast.cleared", "Fields cleared. Save to keep the empty profile."));
   });
-  $("af-template-select").addEventListener("change", renderFillGrid);
+  $("af-template-select").addEventListener("change", () => {
+    renderFillGrid();
+    publishAutofillSummary();
+  });
   $("af-copy-btn").addEventListener("click", copyValues);
   $("af-print-btn").addEventListener("click", printSheet);
   $("af-download-btn").addEventListener("click", downloadValues);
-  $("tab-autofill").addEventListener("click", () => {
-    if (!templates.length) loadTemplates();
-  });
+  const capMenu = $("sarthi-cap-menu");
+  if (capMenu) {
+    capMenu.addEventListener("click", (event) => {
+      const target = event.target;
+      const item = target && typeof target.closest === "function"
+        ? target.closest('[data-capability="autofill"], [data-open-tab="autofill"]')
+        : null;
+      if (item && !templates.length) loadTemplates();
+    });
+  }
 
   localBundle = null;
   updateAccountUI();
   installStandaloneRevalidation();
   loadTemplates();
 }
+
+window.SAMAJH_GET_AUTOFILL_SUMMARY = () => autofillSummary();
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", init);

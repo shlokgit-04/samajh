@@ -67,6 +67,10 @@ class FakeElement {
     if (name === "id") this.id = String(value);
   }
   getAttribute(name) { return this.attrs[name] ?? null; }
+  removeAttribute(name) {
+    delete this.attrs[name];
+    if (name === "src") this.src = "";
+  }
   appendChild(child) { this.children.push(child); return child; }
   append(...children) { children.forEach((c) => this.children.push(c)); }
   remove() { this.removed = true; }

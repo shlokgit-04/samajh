@@ -2,28 +2,65 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Samajh — understand your paperwork, track the process</title>
   <meta name="description" content="Samajh reads confusing Indian documents, guides you through government forms, tracks your applications, and finds schemes and centres for farmers, government employees, doctors and every citizen. Private by design: documents are encrypted and never sold." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Devanagari:wght@400;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Devanagari:wght@400;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Serif+Tamil:wght@400;600&family=Noto+Sans+Tamil:wght@400;500;600&family=Noto+Serif+Telugu:wght@400;600&family=Noto+Sans+Telugu:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Serif+Gujarati:wght@400;600&family=Noto+Sans+Gujarati:wght@400;500;600&family=Noto+Serif+Kannada:wght@400;600&family=Noto+Sans+Kannada:wght@400;500;600&family=Noto+Serif+Malayalam:wght@400;600&family=Noto+Sans+Malayalam:wght@400;500;600&family=Noto+Serif+Gurmukhi:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/home.css" />
+  <link rel="stylesheet" href="/dashboard.css" />
+  <link rel="stylesheet" href="/features.css" />
+  <link rel="stylesheet" href="/sarthi.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3EEE3'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%23B8371F' font-family='serif'%3E%E0%A4%B8%3C/text%3E%3C/svg%3E" />
 </head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<body class="view-home">
+  <a class="skip-link" id="skip-link" href="#home-main" data-i18n="skip">Skip to content</a>
 
   <!-- ============ HEADER ============ -->
-  <header class="masthead">
+  <header class="masthead" id="site-header">
     <div class="wordmark">
       <span class="wordmark-latin">Samajh</span>
       <span class="wordmark-deva" lang="hi">समझ</span>
     </div>
 
+    <nav class="primary-nav" id="primary-nav" aria-label="Primary destinations" data-i18n-aria-label="nav.primaryAria">
+      <a class="primary-nav-item is-active" href="/" data-primary="home" aria-current="page">
+        <span class="primary-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </span>
+        <span class="primary-nav-label" data-i18n="nav.home">Home</span>
+      </a>
+      <a class="primary-nav-item" href="#explore" data-primary="explore">
+        <span class="primary-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </span>
+        <span class="primary-nav-label" data-i18n="nav.explore">Explore</span>
+      </a>
+      <a class="primary-nav-item" href="#app" data-primary="sarthi">
+        <span class="primary-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="primary-nav-label" data-i18n="nav.sarthi">SARTHI</span>
+      </a>
+      <a class="primary-nav-item" href="#docs" data-primary="docs">
+        <span class="primary-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <span class="primary-nav-label" data-i18n="nav.docs">My Docs</span>
+      </a>
+      <a class="primary-nav-item" href="#profile" data-primary="profile">
+        <span class="primary-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        </span>
+        <span class="primary-nav-label" data-i18n="nav.profile">Profile</span>
+      </a>
+    </nav>
+
     <div class="header-tools">
-      <label class="visually-hidden" for="lang-select">Answer language</label>
-      <select id="lang-select" class="lang-select" aria-label="Answer language"></select>
+      <label class="visually-hidden" for="lang-select" data-i18n="lang.label">Answer language</label>
+      <select id="lang-select" class="lang-select" aria-label="Answer language" data-i18n-aria-label="lang.label"></select>
 
       <button id="comfort-btn" class="tool-btn" type="button" aria-haspopup="dialog" data-i18n-title="comfort.title" title="Comfort settings">
         <span aria-hidden="true">Aa</span><span class="visually-hidden" data-i18n="comfort.title">Comfort settings</span>
@@ -35,280 +72,1945 @@
         <span class="visually-hidden" data-i18n="alerts.title">Alerts and warnings</span>
       </button>
 
-      <button id="account-btn" class="tool-btn tool-btn-wide" type="button" aria-haspopup="dialog">
-        <span id="account-label" data-i18n="nav.signin">Sign in</span>
-      </button>
     </div>
+    <span class="masthead-progress" aria-hidden="true"></span>
   </header>
 
-  <!-- ============ TABS ============ -->
-  <nav class="tabs" role="tablist" aria-label="Modes" id="tabs">
-    <button class="tab is-active" id="tab-doc" role="tab" aria-selected="true" aria-controls="panel-doc" data-i18n="tab.doc">Read a document</button>
-    <button class="tab" id="tab-forms" role="tab" aria-selected="false" aria-controls="panel-forms" data-i18n="tab.forms">Forms &amp; guide</button>
-    <button class="tab" id="tab-track" role="tab" aria-selected="false" aria-controls="panel-track" data-i18n="tab.track">My paperwork</button>
-    <button class="tab" id="tab-foryou" role="tab" aria-selected="false" aria-controls="panel-foryou" data-i18n="tab.foryou">For you</button>
-    <button class="tab" id="tab-autofill" role="tab" aria-selected="false" aria-controls="panel-autofill" data-i18n="tab.autofill">Auto-fill</button>
-    <button class="tab" id="tab-centres" role="tab" aria-selected="false" aria-controls="panel-centres" data-i18n="tab.centres">Find a centre</button>
-  </nav>
+  <main class="app-shell" id="app-shell">
+    <!-- ============ HOMEPAGE ============ -->
+    <div class="home" id="home" data-page="home">
+    <div class="home-main" id="home-main" tabindex="-1">
 
-  <main id="main">
-    <!-- ============ READ A DOCUMENT ============ -->
-    <section class="panel is-active" id="panel-doc" role="tabpanel" aria-labelledby="tab-doc">
-      <div class="doc-grid">
-        <aside class="doc-side">
-          <div class="drop-tray" id="drop-tray" tabindex="0" role="button"
-               aria-label="Upload a document image: drag and drop, click, paste, or use your phone camera">
-            <p class="drop-title" data-i18n="doc.dropTitle">Drop the document here</p>
-            <p class="drop-hint">
-              <span data-i18n="doc.dropHint">A bill, notice, agreement, letter or circular. Drag and drop, click, paste, or</span>
-              <label class="drop-camera" for="file-input" data-i18n="doc.camera">use your phone camera</label>.
+      <!-- ---------- HERO ---------- -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow hero-rise hero-rise-1">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="home.eyebrow">Citizen paperwork, without the fog</span>
             </p>
-            <input type="file" id="file-input" accept="image/*" capture="environment" hidden />
+            <h1 class="hero-title" id="hero-title">
+              <span class="hero-title-line hero-rise hero-rise-2" data-i18n="home.titleA">Government processes,</span>
+              <em class="hero-title-line hero-title-em hero-rise hero-rise-3" data-i18n="home.titleB">made understandable.</em>
+            </h1>
+            <p class="hero-lede hero-rise hero-rise-4" data-i18n="home.lede">Understand documents, find the right guidance and take your next step with confidence.</p>
+            <div class="hero-actions hero-rise hero-rise-5">
+              <a class="btn-editorial btn-primary" href="#app" data-open-tab="dash">
+                <span data-i18n="home.ctaOpen">Open SARTHI</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </a>
+              <a class="btn-editorial btn-secondary" href="#how-it-works">
+                <span data-i18n="home.ctaHow">Discover how it works</span>
+                <span class="btn-arrow" aria-hidden="true">↓</span>
+              </a>
+            </div>
+            <div class="hero-destinations hero-rise hero-rise-6">
+              <a href="#explore" data-i18n="nav.explore">Explore</a>
+              <a href="#docs" data-i18n="nav.docs">My Docs</a>
+            </div>
+            <ul class="hero-promises hero-rise hero-rise-6" aria-label="What to expect" data-i18n-aria-label="home.expect">
+              <li><span class="promise-dot" aria-hidden="true"></span><span data-i18n="home.promise1">Ten languages</span></li>
+              <li><span class="promise-dot" aria-hidden="true"></span><span data-i18n="home.promise2">Private by design</span></li>
+              <li><span class="promise-dot" aria-hidden="true"></span><span data-i18n="home.promise3">Plain-language guidance</span></li>
+            </ul>
+            <p class="hero-note hero-rise hero-rise-7" data-i18n="home.note">No account needed to read a document or ask a question. Sign in only when you want to save, track or personalise.</p>
           </div>
 
-          <div class="paper-frame" id="paper-frame" hidden>
-            <img id="paper-img" alt="The document you uploaded" />
-            <div class="paper-actions">
-              <button class="link-btn" id="paper-change" type="button" data-i18n="doc.change">Choose a different document</button>
-              <button class="link-btn" id="paper-save" type="button" hidden data-i18n="doc.saveVault">Save to my vault</button>
-              <button class="link-btn" id="paper-pdf" type="button" data-i18n="doc.pdf">Download checklist PDF</button>
+          <div class="hero-visual hero-rise hero-rise-4">
+            <div class="hero-folio" aria-hidden="true">
+              <span data-i18n="home.visual.file00">FILE 00</span><span class="folio-rule"></span><span data-i18n="home.visual.startHere">START HERE</span>
+            </div>
+            <figure class="hero-desk" aria-labelledby="preview-caption">
+              <div class="desk-back" aria-hidden="true"></div>
+              <div class="desk-folder-tab" aria-hidden="true" data-i18n="home.visual.deskTab">SARTHI · READING DESK</div>
+              <div class="desk-preview">
+                <div class="desk-topline">
+                  <span class="desk-kicker" data-i18n="home.visual.sampleReading">SAMPLE READING</span>
+                  <span class="desk-sample-tag" data-i18n="home.visual.notReal">NOT A REAL NOTICE</span>
+                </div>
+                <p class="desk-source" data-i18n="home.visual.source">Electricity department · Final reminder</p>
+                <h2 class="desk-title" data-i18n="home.visual.title">Electricity bill, explained</h2>
+                <p class="desk-summary"><span data-i18n="home.visual.summaryA">This notice asks for</span> <strong>₹1,240</strong> <span data-i18n="home.visual.summaryB">by</span> <strong data-i18n="home.visual.dueDate">18 December 2026</strong><span data-i18n="home.visual.summaryC">. Paying before 11 December avoids a late fee.</span></p>
+                <dl class="desk-facts">
+                  <div><dt data-i18n="home.visual.amount">Amount</dt><dd>₹1,240</dd></div>
+                  <div><dt data-i18n="home.visual.due">Due</dt><dd data-i18n="home.visual.dueShort">18 Dec 2026</dd></div>
+                  <div><dt data-i18n="home.visual.actBy">Act by</dt><dd class="desk-urgent" data-i18n="home.visual.actShort">11 Dec 2026</dd></div>
+                </dl>
+                <div class="desk-actions">
+                  <p class="desk-section-label" data-i18n="analysis.actions">What to do</p>
+                  <ol>
+                    <li><span class="desk-num">1</span><span data-i18n="home.visual.step1">Check the meter reading against the bill.</span></li>
+                    <li><span class="desk-num">2</span><span data-i18n="home.visual.step2">Pay through the official portal or office.</span></li>
+                    <li><span class="desk-num">3</span><span data-i18n="home.visual.step3">Save the receipt with your records.</span></li>
+                  </ol>
+                </div>
+                <p class="desk-warning"><strong data-i18n="home.visual.warningLabel">Warning:</strong> <span data-i18n="home.visual.warningText">Samajh will never ask for your OTP. Treat callers who do as a warning sign.</span></p>
+                <div class="desk-langs">
+                  <span>English</span><span lang="hi">हिंदी</span><span lang="mr">मराठी</span><span data-i18n="home.visual.moreLangs">+7 more</span>
+                </div>
+                <div class="desk-lang-card" aria-hidden="true">
+                  <span class="desk-lang-dot"></span>
+                  <span data-i18n="home.visual.explained">Explained in your language</span>
+                </div>
+              </div>
+              <div class="desk-stamp" aria-hidden="true" data-i18n="home.visual.stamp">Plain language</div>
+              <figcaption class="desk-caption" id="preview-caption" data-i18n="home.visual.caption">A sample of the SARTHI reading desk. Bring your own document to see its real reading.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="hero-scroll-cue" aria-hidden="true">
+          <span class="scroll-cue-line"></span>
+          <span class="scroll-cue-text" data-i18n="home.journey.scrollCue">One notice, six steps to confidence</span>
+        </div>
+      </section>
+
+      <!-- ---------- STORY: SIX SCROLL CHAPTERS ---------- -->
+      <section class="story" id="story" aria-labelledby="story-title">
+        <div class="story-track" id="story-track">
+          <div class="story-stage">
+            <div class="story-stage-head">
+              <p class="eyebrow">
+                <span class="eyebrow-mark" aria-hidden="true"></span>
+                <span data-i18n="home.journey.eyebrow">The Samajh journey</span>
+              </p>
+              <h2 class="story-title" id="story-title" data-scroll-words>
+                <span data-i18n="home.story.titleA">From confusion</span>
+                <em data-i18n="home.story.titleB">to confidence.</em>
+              </h2>
+            </div>
+
+            <div class="story-panels">
+              <!-- 01 · Confusion -->
+              <article class="story-chapter is-active" data-chapter="0">
+                <div class="chapter-copy">
+                  <p class="chapter-index">01 <span aria-hidden="true">/</span> 06</p>
+                  <h3 class="chapter-word" data-scroll-words data-i18n="home.ch1.word">Confusion</h3>
+                  <p class="chapter-lede" data-i18n="home.ch1.lede">A notice arrives with dense clauses, a reference number and a date you almost missed.</p>
+                  <p class="chapter-detail" data-i18n="home.ch1.detail">You are not sure what it asks, whether it is urgent, or where to begin.</p>
+                </div>
+                <div class="scene-visual scene-confusion" aria-hidden="true">
+                  <div class="cf-sheet cf-sheet-back">
+                    <span class="cf-tag" data-i18n="sheet.compulsory">Compulsory documents</span>
+                    <span class="cf-line w-80"></span>
+                    <span class="cf-line w-55"></span>
+                    <span class="cf-line w-90"></span>
+                    <span class="cf-line w-40"></span>
+                  </div>
+                  <div class="cf-sheet cf-sheet-mid">
+                    <span class="cf-tag" data-i18n="analysis.deadlines">Deadlines</span>
+                    <span class="cf-line w-70"></span>
+                    <span class="cf-line w-90"></span>
+                    <span class="cf-line w-50"></span>
+                    <span class="cf-date" data-i18n="home.story.dueMark">Due 18 Dec · Act by 11 Dec</span>
+                  </div>
+                  <div class="cf-sheet cf-sheet-front">
+                    <div class="cf-head">
+                      <span class="cf-tag" data-i18n="home.story.noticeTag">NOTICE / 0042</span>
+                      <span class="cf-tag cf-tag-red" data-i18n="home.cap.notice">NOTICE</span>
+                    </div>
+                    <span class="cf-line w-90"></span>
+                    <span class="cf-line w-100"></span>
+                    <span class="cf-line w-65"></span>
+                    <span class="cf-line cf-line-accent w-80"></span>
+                    <span class="cf-line w-50"></span>
+                    <span class="cf-line w-75"></span>
+                    <span class="cf-circled" data-i18n="sheet.where">Where to go</span>
+                  </div>
+                  <span class="cf-scrawl cf-scrawl-1">?</span>
+                  <span class="cf-scrawl cf-scrawl-2">?</span>
+                  <span class="cf-stamp" data-i18n="home.story.whatNow">What now?</span>
+                  <div class="cf-chips">
+                    <span data-i18n="sheet.compulsory">Compulsory documents</span>
+                    <span data-i18n="sheet.where">Where to go</span>
+                    <span data-i18n="analysis.deadlines">Deadlines</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 02 · Introducing Samajh -->
+              <article class="story-chapter" data-chapter="1">
+                <div class="chapter-copy">
+                  <p class="chapter-index">02 <span aria-hidden="true">/</span> 06</p>
+                  <h3 class="chapter-word" data-scroll-words data-i18n="home.journey.ch2.word">Introducing Samajh</h3>
+                  <p class="chapter-lede" data-i18n="home.journey.ch2.lede">A calmer way to face official paperwork: plain language, clear next steps, and help in the language you read best.</p>
+                  <p class="chapter-detail" data-i18n="home.journey.ch2.detail">Samajh explains what a document says and helps you prepare the next step. Official decisions always stay with the government.</p>
+                  <a class="scene-link" href="#app" data-open-tab="dash">
+                    <span data-i18n="home.ctaOpen">Open SARTHI</span><span aria-hidden="true">→</span>
+                  </a>
+                </div>
+                <div class="scene-visual scene-meet" role="img" data-i18n-aria-label="home.visual.explained">
+                  <div class="meet-back" aria-hidden="true"></div>
+                  <div class="meet-cover">
+                    <div class="meet-cover-top">
+                      <span class="meet-kicker" data-i18n="home.story.plainReading">PLAIN READING</span>
+                      <span class="meet-kicker" data-i18n="home.visual.sampleReading">SAMPLE READING</span>
+                    </div>
+                    <div class="wordmark">
+                      <span class="wordmark-latin">Samajh</span>
+                      <span class="wordmark-deva" lang="hi">समझ</span>
+                    </div>
+                    <p class="meet-title" data-i18n="home.visual.title">Electricity bill, explained</p>
+                    <p class="meet-summary">
+                      <span data-i18n="home.visual.summaryA">This notice asks for</span>
+                      <strong>₹1,240</strong>
+                      <span data-i18n="home.visual.summaryB">by</span>
+                      <strong data-i18n="home.visual.dueDate">18 December 2026</strong><span data-i18n="home.visual.summaryC">. Paying before 11 December avoids a late fee.</span>
+                    </p>
+                    <div class="meet-langs">
+                      <span>English</span><span lang="hi">हिंदी</span><span lang="mr">मराठी</span><span data-i18n="home.visual.moreLangs">+7 more</span>
+                    </div>
+                    <span class="meet-stamp" data-i18n="home.visual.stamp">Plain language</span>
+                  </div>
+                  <div class="meet-facts">
+                    <div><span data-i18n="home.visual.amount">Amount</span><strong>₹1,240</strong></div>
+                    <div><span data-i18n="home.visual.due">Due</span><strong data-i18n="home.visual.dueShort">18 Dec 2026</strong></div>
+                    <div><span data-i18n="home.visual.actBy">Act by</span><strong class="is-urgent" data-i18n="home.visual.actShort">11 Dec 2026</strong></div>
+                  </div>
+                  <div class="meet-lang-card" aria-hidden="true">
+                    <span class="meet-lang-dot"></span>
+                    <span data-i18n="home.visual.explained">Explained in your language</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 03 · Discovering SARTHI -->
+              <article class="story-chapter" data-chapter="2">
+                <div class="chapter-copy">
+                  <p class="chapter-index">03 <span aria-hidden="true">/</span> 06</p>
+                  <h3 class="chapter-word" data-scroll-words data-i18n="home.journey.ch3.word">Discovering SARTHI</h3>
+                  <p class="chapter-lede" data-i18n="home.journey.ch3.lede">SARTHI is your citizen assistance desk: read a document, ask about a form, track paperwork, prepare with auto-fill and find a centre.</p>
+                  <p class="chapter-detail" data-i18n="home.journey.ch3.detail">Every tool opens in the same place, with no account needed to start. Nothing is saved unless you choose.</p>
+                </div>
+                <div class="scene-visual scene-dashboard" role="img" data-i18n-aria-label="dash.eyebrow">
+                  <div class="ui-window ui-dashboard">
+                    <div class="ui-bar">
+                      <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="ui-title" data-i18n="dash.pass.label">SARTHI · CITIZEN DESK</span>
+                      <span class="ui-tag" data-i18n="home.cap.sample">Sample</span>
+                    </div>
+                    <div class="ui-tabs">
+                      <span class="ui-tab is-active" data-i18n="tab.dash">SARTHI</span>
+                      <span class="ui-tab" data-i18n="tab.doc">Read a document</span>
+                      <span class="ui-tab" data-i18n="tab.forms">Forms &amp; guide</span>
+                      <span class="ui-tab" data-i18n="tab.track">My paperwork</span>
+                      <span class="ui-tab" data-i18n="tab.autofill">Auto-fill</span>
+                      <span class="ui-tab" data-i18n="tab.centres">Find a centre</span>
+                    </div>
+                    <div class="ui-dash-hero">
+                      <div class="ui-dash-copy">
+                        <p class="ui-eyebrow" data-i18n="dash.eyebrow">Your citizen assistance desk</p>
+                        <p class="ui-dash-question">
+                          <span data-i18n="dash.greetGuest">Good to have you here.</span>
+                          <em data-i18n="dash.question">What would you like help with?</em>
+                        </p>
+                        <p class="ui-lede" data-i18n="dash.ledeGuest">Bring the letter, form or question that has been waiting on your desk. Start anywhere — nothing is saved unless you choose.</p>
+                        <div class="ui-meta">
+                          <span><b data-i18n="dash.meta.account">Account</b> <span data-i18n="dash.account.guest">Guest</span></span>
+                          <span><b data-i18n="dash.meta.privacy">Privacy</b> <span data-i18n="dash.meta.privacyValue">Encrypted when saved</span></span>
+                        </div>
+                      </div>
+                      <div class="ui-pass">
+                        <span class="ui-pass-top" data-i18n="dash.pass.label">SARTHI · CITIZEN DESK</span>
+                        <strong data-i18n="dash.pass.guest">Guest desk</strong>
+                        <span data-i18n="dash.pass.line1">Read · Ask · Track</span>
+                        <span data-i18n="dash.pass.line2">Prepare · Fill · Find</span>
+                        <em data-i18n="dash.pass.stamp">Ready when you are</em>
+                      </div>
+                    </div>
+                    <div class="ui-action-grid">
+                      <div class="ui-action"><span>01</span><div class="ui-action-copy"><strong data-i18n="dash.action.doc.title">Read a document</strong><small data-i18n="dash.action.doc.desc">Upload a bill, notice or letter and get a plain-language reading.</small></div><i aria-hidden="true">→</i></div>
+                      <div class="ui-action"><span>02</span><div class="ui-action-copy"><strong data-i18n="dash.action.forms.title">Find forms and guidance</strong><small data-i18n="dash.action.forms.desc">Ask about a form, scheme or office and see what to prepare.</small></div><i aria-hidden="true">→</i></div>
+                      <div class="ui-action"><span>03</span><div class="ui-action-copy"><strong data-i18n="dash.action.track.title">Track paperwork</strong><small data-i18n="dash.action.track.desc">Keep applications, deadlines and references in one place.</small></div><i aria-hidden="true">→</i></div>
+                      <div class="ui-action"><span>04</span><div class="ui-action-copy"><strong data-i18n="dash.action.foryou.title">Explore recommendations</strong><small data-i18n="dash.action.foryou.desc">See schemes and benefits that fit your situation.</small></div><i aria-hidden="true">→</i></div>
+                      <div class="ui-action"><span>05</span><div class="ui-action-copy"><strong data-i18n="dash.action.autofill.title">Open Auto-fill</strong><small data-i18n="dash.action.autofill.desc">Fill supported forms locally, with details encrypted in your browser.</small></div><i aria-hidden="true">→</i></div>
+                      <div class="ui-action"><span>06</span><div class="ui-action-copy"><strong data-i18n="dash.action.centres.title">Find a centre</strong><small data-i18n="dash.action.centres.desc">Search the office directory and plan where to go.</small></div><i aria-hidden="true">→</i></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 04 · Documents and government forms -->
+              <article class="story-chapter" data-chapter="3">
+                <div class="chapter-copy">
+                  <p class="chapter-index">04 <span aria-hidden="true">/</span> 06</p>
+                  <h3 class="chapter-word" data-scroll-words data-i18n="home.journey.ch4.word">Documents &amp; forms</h3>
+                  <p class="chapter-lede" data-i18n="home.journey.ch4.lede">See a notice laid out plainly, then ask about a government form and get the documents, costs, offices and steps from a verified knowledge base.</p>
+                  <p class="chapter-detail" data-i18n="home.journey.ch4.detail">Compulsory and optional documents stay separate, and warnings flag scams and extra fees. Always verify on the official portal.</p>
+                  <a class="scene-link" href="#app-doc" data-open-tab="doc">
+                    <span data-i18n="home.cap1.link">Open the reading desk</span><span aria-hidden="true">→</span>
+                  </a>
+                  <a class="scene-link" href="#app-forms" data-open-tab="forms">
+                    <span data-i18n="home.cap2.link">Ask about a form</span><span aria-hidden="true">→</span>
+                  </a>
+                </div>
+                <div class="scene-visual scene-docforms" role="img" data-i18n-aria-label="page.doc.title">
+                  <div class="ui-window ui-reading">
+                    <div class="ui-bar">
+                      <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="ui-title" data-i18n="page.doc.title">Read a document</span>
+                      <span class="ui-tag" data-i18n="home.cap.sample">Sample</span>
+                    </div>
+                    <div class="ui-reading-grid">
+                      <div class="ui-sheet">
+                        <div class="ui-sheet-tags">
+                          <span data-i18n="home.visual.sampleReading">SAMPLE READING</span>
+                          <span data-i18n="home.visual.notReal">NOT A REAL NOTICE</span>
+                        </div>
+                        <span class="ui-sheet-line w-85"></span>
+                        <span class="ui-sheet-line w-60"></span>
+                        <span class="ui-sheet-line w-95"></span>
+                        <span class="ui-sheet-line w-45"></span>
+                        <span class="ui-sheet-line ui-sheet-accent w-75"></span>
+                        <span class="ui-sheet-line w-55"></span>
+                        <div class="ui-drop">
+                          <b aria-hidden="true">+</b>
+                          <span data-i18n="doc.dropTitle">Drop the document here</span>
+                        </div>
+                      </div>
+                      <div class="ui-analysis">
+                        <div class="ui-analysis-top">
+                          <p class="ui-kicker" data-i18n="home.visual.source">Electricity department · Final reminder</p>
+                          <span class="ui-mode" data-i18n="sheet.mode.partly_home">PARTLY AT HOME</span>
+                        </div>
+                        <h4 data-i18n="home.visual.title">Electricity bill, explained</h4>
+                        <p class="ui-summary">
+                          <span data-i18n="home.visual.summaryA">This notice asks for</span>
+                          <strong>₹1,240</strong>
+                          <span data-i18n="home.visual.summaryB">by</span>
+                          <strong data-i18n="home.visual.dueShort">18 Dec 2026</strong><span>.</span>
+                        </p>
+                        <dl class="ui-facts">
+                          <div><dt data-i18n="home.visual.amount">Amount</dt><dd>₹1,240</dd></div>
+                          <div><dt data-i18n="home.visual.due">Due</dt><dd data-i18n="home.visual.dueShort">18 Dec 2026</dd></div>
+                          <div><dt data-i18n="home.visual.actBy">Act by</dt><dd class="is-urgent" data-i18n="home.visual.actShort">11 Dec 2026</dd></div>
+                        </dl>
+                        <div class="ui-analysis-cols">
+                          <div>
+                            <p class="ui-label" data-i18n="analysis.actions">What to do</p>
+                            <ol class="ui-steps">
+                              <li><i>1</i><span data-i18n="home.visual.step1">Check the meter reading against the bill.</span></li>
+                              <li><i>2</i><span data-i18n="home.visual.step2">Pay through the official portal or office.</span></li>
+                              <li><i>3</i><span data-i18n="home.visual.step3">Save the receipt with your records.</span></li>
+                            </ol>
+                          </div>
+                          <div class="ui-warning">
+                            <p class="ui-label" data-i18n="analysis.flags">Watch out for</p>
+                            <p data-i18n="home.visual.warningText">Samajh will never ask for your OTP. Treat callers who do as a warning sign.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="ui-window ui-forms-card">
+                    <div class="ui-bar">
+                      <span class="ui-title" data-i18n="page.forms.title">Ask before you fill.</span>
+                      <span class="ui-tag" data-i18n="home.cap.sample">Sample</span>
+                    </div>
+                    <div class="ui-chat">
+                      <div class="ui-chat-row ui-chat-you">
+                        <span data-i18n="forms.you">You</span>
+                        <p data-i18n="home.journey.q.passport">How do I apply for a fresh passport?</p>
+                      </div>
+                      <div class="ui-chat-row">
+                        <span>SAMAJH</span>
+                        <div class="ui-form-sheet">
+                          <div class="ui-form-head">
+                            <strong data-i18n="sheet.compulsory">Compulsory documents</strong>
+                            <em data-i18n="home.cap.checklist">Checklist</em>
+                          </div>
+                          <div class="ui-form-row"><i class="is-checked">✓</i><span data-i18n="home.cap.proofId">Proof of identity</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                          <div class="ui-form-row"><i class="is-checked">✓</i><span data-i18n="home.cap.proofAddr">Proof of address</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                          <div class="ui-form-row"><i class="is-checked">✓</i><span data-i18n="home.journey.doc.birth">Proof of date of birth</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                          <div class="ui-form-row"><i></i><span data-i18n="home.cap.extraCopy">Extra copy</span><em class="is-optional" data-i18n="home.cap.optional">Optional</em></div>
+                          <div class="ui-form-foot">
+                            <div class="ui-form-office"><b data-i18n="sheet.where">Where to go</b><span data-i18n="services.passport">Passport Seva Kendra</span></div>
+                            <div class="ui-form-facts">
+                              <div><b data-i18n="home.cap.cost">Cost</b><span data-i18n="home.journey.forms.fee">Shown on the official portal</span></div>
+                              <div><b data-i18n="home.cap.time">Time</b><span data-i18n="home.journey.forms.time">Several weeks · police verification</span></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="ui-disclaimer" data-i18n="sheet.verify">Always verify on the official portal before you act.</p>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 05 · Tracking paperwork and guidance -->
+              <article class="story-chapter" data-chapter="4">
+                <div class="chapter-copy">
+                  <p class="chapter-index">05 <span aria-hidden="true">/</span> 06</p>
+                  <h3 class="chapter-word" data-scroll-words data-i18n="home.journey.ch5.word">Tracking &amp; guidance</h3>
+                  <p class="chapter-lede" data-i18n="home.journey.ch5.lede">Keep each application in a ledger you control, with reminders for what needs attention. Discover schemes that fit your situation and prepare supported forms locally.</p>
+                  <p class="chapter-detail" data-i18n="home.journey.ch5.detail">Find where to go before you travel, and keep your details encrypted in your browser. Check official portals before acting.</p>
+                  <a class="scene-link" href="#app-track" data-open-tab="track">
+                    <span data-i18n="home.cap3.link">Open my paperwork</span><span aria-hidden="true">→</span>
+                  </a>
+                  <a class="scene-link" href="#app-autofill" data-open-tab="autofill">
+                    <span data-i18n="home.cap5.link">Open auto-fill</span><span aria-hidden="true">→</span>
+                  </a>
+                </div>
+                <div class="scene-visual scene-guidance" role="img" data-i18n-aria-label="page.track.title">
+                  <div class="ui-window ui-ledger">
+                    <div class="ui-bar">
+                      <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="ui-title" data-i18n="page.track.kicker">03 · My paperwork</span>
+                      <span class="ui-tag" data-i18n="home.cap.sample">Sample</span>
+                    </div>
+                    <div class="ui-ledger-head">
+                      <div>
+                        <p class="ui-eyebrow" data-i18n="track.title">Applications in progress</p>
+                        <strong data-i18n="home.journey.ledger.item">Passport application</strong>
+                      </div>
+                      <span class="ui-pill" data-i18n="status.under_review">Under review</span>
+                    </div>
+                    <p class="ui-ledger-meta">
+                      <span data-i18n="home.journey.ledger.office">Passport Seva Kendra, Malad</span>
+                      <span aria-hidden="true">·</span>
+                      <span data-i18n="home.visual.actShort">11 Dec 2026</span>
+                    </p>
+                    <ol class="ui-timeline">
+                      <li class="is-done"><i></i><span data-i18n="status.started">Started</span></li>
+                      <li class="is-done"><i></i><span data-i18n="status.documents_gathered">Documents gathered</span></li>
+                      <li class="is-done"><i></i><span data-i18n="status.submitted">Submitted</span></li>
+                      <li class="is-now"><i></i><span data-i18n="status.under_review">Under review</span></li>
+                    </ol>
+                    <div class="ui-reminder">
+                      <span aria-hidden="true"></span>
+                      <span data-i18n="home.cap.targetReminder">Target date · Reminder set</span>
+                    </div>
+                    <div class="ui-entry ui-entry-2">
+                      <div class="ui-ledger-head">
+                        <div>
+                          <p class="ui-eyebrow" data-i18n="track.title">Applications in progress</p>
+                          <strong data-i18n="home.journey.ledger.item2">Aadhaar address update</strong>
+                        </div>
+                        <span class="ui-pill ui-pill-ledger" data-i18n="status.documents_gathered">Documents gathered</span>
+                      </div>
+                      <p class="ui-ledger-meta">
+                        <span data-i18n="home.journey.ledger.office2">Aadhaar Seva Kendra, Shivajinagar</span>
+                        <span aria-hidden="true">·</span>
+                        <span data-i18n="home.visual.actShort">11 Dec 2026</span>
+                      </p>
+                      <ol class="ui-timeline">
+                        <li class="is-done"><i></i><span data-i18n="status.started">Started</span></li>
+                        <li class="is-now"><i></i><span data-i18n="status.documents_gathered">Documents gathered</span></li>
+                        <li><i></i><span data-i18n="status.submitted">Submitted</span></li>
+                        <li><i></i><span data-i18n="status.under_review">Under review</span></li>
+                      </ol>
+                    </div>
+                    <p class="ui-ledger-note" data-i18n="home.journey.ledger.note">Sample ledger · you update the status yourself</p>
+                  </div>
+
+                  <div class="ui-side-stack">
+                    <div class="ui-side-card ui-card-foryou">
+                      <span class="ui-mini-label" data-i18n="dash.reco.kicker">For you</span>
+                      <div class="ui-role"><span data-i18n="foryou.iam">I am a</span><strong data-i18n="home.cap.student">Student</strong></div>
+                      <span class="ui-slip" data-i18n="home.cap.nsp">NSP scholarships</span>
+                      <span class="ui-slip" data-i18n="home.cap.vidya">Vidya Lakshmi</span>
+                    </div>
+                    <div class="ui-side-card ui-card-af">
+                      <span class="ui-mini-label">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                        <span data-i18n="home.cap.encrypted">Encrypted on this device</span>
+                      </span>
+                      <div class="ui-mask-row"><span data-i18n="af.field.full_name">Full name</span><i>••••••••</i></div>
+                      <div class="ui-mask-row"><span data-i18n="af.field.aadhaar_no">Aadhaar number</span><i>•••• •••• ••••</i></div>
+                    </div>
+                    <div class="ui-side-card ui-card-centre">
+                      <span class="ui-mini-label" data-i18n="dash.centres.sample">Sample directory</span>
+                      <strong data-i18n="home.journey.centre.name">Passport Seva Kendra, Malad</strong>
+                      <p data-i18n="home.journey.centre.hours">Mon–Fri · appointment only</p>
+                      <span class="ui-map-link" data-i18n="centres.maps">Open in Maps</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 06 · Confidence -->
+              <article class="story-chapter" data-chapter="5">
+                <div class="chapter-copy">
+                  <p class="chapter-index">06 <span aria-hidden="true">/</span> 06</p>
+                  <h3 class="chapter-word" data-scroll-words data-i18n="home.ch4.word">Confidence</h3>
+                  <p class="chapter-lede" data-i18n="home.ch4.lede">You know what to do, by when, and where to go. Keep the process tracked and move on.</p>
+                  <p class="chapter-detail" data-i18n="home.ch4.detail">Samajh explains and helps you prepare. Official decisions always stay with the government.</p>
+                  <a class="scene-link" href="#app" data-open-tab="dash">
+                    <span data-i18n="home.ctaOpen">Open SARTHI</span><span aria-hidden="true">→</span>
+                  </a>
+                </div>
+                <div class="scene-visual scene-confidence">
+                  <div class="cf-final-back" aria-hidden="true"></div>
+                  <div class="cf-final-sheet">
+                    <div class="cf-final-top">
+                      <span data-i18n="home.story.nextStep">NEXT STEP</span>
+                      <div class="wordmark">
+                        <span class="wordmark-latin">Samajh</span>
+                        <span class="wordmark-deva" lang="hi">समझ</span>
+                      </div>
+                    </div>
+                    <h4 data-i18n="home.story.finalTitle">Understood. Ready to act.</h4>
+                    <ol class="cf-final-steps">
+                      <li><i>1</i><span data-i18n="home.story.check1">Check the meter reading</span></li>
+                      <li><i>2</i><span data-i18n="home.story.check2">Keep a copy of the bill</span></li>
+                      <li><i>3</i><span data-i18n="home.story.check3">Pay before 11 Dec</span></li>
+                      <li><i>4</i><span data-i18n="home.story.check4">Save the receipt</span></li>
+                    </ol>
+                    <p class="cf-final-meta" data-i18n="home.story.finalMeta">Deadline noted · Reminder set</p>
+                    <a class="btn-editorial btn-primary cf-final-btn" href="#app" data-open-tab="dash">
+                      <span data-i18n="home.ctaOpen">Open SARTHI</span>
+                      <span class="btn-arrow" aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                  <span class="cf-seal" aria-hidden="true">✓</span>
+                  <span class="cf-understood" aria-hidden="true" data-i18n="home.close.understood">Understood</span>
+                </div>
+              </article>
+            </div>
+
+            <div class="story-rail" aria-label="Story chapters" data-i18n-aria-label="home.story.railAria">
+              <span class="rail-indicator" aria-hidden="true"></span>
+              <button type="button" class="story-rail-btn is-active" data-story-target="0" aria-current="step">
+                <span class="rail-num">01</span><span class="rail-label" data-i18n="home.ch1.word">Confusion</span>
+              </button>
+              <button type="button" class="story-rail-btn" data-story-target="1">
+                <span class="rail-num">02</span><span class="rail-label" data-i18n="home.journey.ch2.word">Introducing Samajh</span>
+              </button>
+              <button type="button" class="story-rail-btn" data-story-target="2">
+                <span class="rail-num">03</span><span class="rail-label" data-i18n="home.journey.ch3.word">Discovering SARTHI</span>
+              </button>
+              <button type="button" class="story-rail-btn" data-story-target="3">
+                <span class="rail-num">04</span><span class="rail-label" data-i18n="home.journey.ch4.word">Documents &amp; forms</span>
+              </button>
+              <button type="button" class="story-rail-btn" data-story-target="4">
+                <span class="rail-num">05</span><span class="rail-label" data-i18n="home.journey.ch5.word">Tracking &amp; guidance</span>
+              </button>
+              <button type="button" class="story-rail-btn" data-story-target="5">
+                <span class="rail-num">06</span><span class="rail-label" data-i18n="home.ch4.word">Confidence</span>
+              </button>
+              <span class="story-progress" aria-hidden="true"><span></span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- SIX CAPABILITIES ---------- -->
+      <section class="capabilities" id="capabilities" aria-labelledby="cap-title">
+        <header class="section-head reveal">
+          <p class="eyebrow">
+            <span class="eyebrow-mark" aria-hidden="true"></span>
+            <span data-i18n="home.cap.eyebrow">Six ways Samajh helps</span>
+          </p>
+          <h2 class="section-title" id="cap-title" data-i18n="home.cap.title" data-scroll-words>One calm desk for the paperwork that usually scares people.</h2>
+          <p class="section-lede" data-i18n="home.cap.lede">Read, plan, track and act — without guessing what an official document means.</p>
+        </header>
+
+        <div class="cap-grid">
+          <article class="cap cap-doc reveal">
+            <div class="cap-body">
+              <p class="cap-num">01</p>
+              <h3 data-i18n="home.cap1.title">Read a document</h3>
+              <p data-i18n="home.cap1.desc">Upload or photograph a bill, notice, letter, agreement or circular. Get a plain-language explanation, key facts, deadlines, next actions and scam warnings — with read-aloud and a printable checklist PDF.</p>
+              <a class="cap-link" href="#app-doc" data-open-tab="doc">
+                <span data-i18n="home.cap1.link">Open the reading desk</span><span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <div class="cap-art cap-art-doc" aria-hidden="true">
+              <div class="ca-doc">
+                <div class="ca-doc-sheet">
+                  <span class="ca-tag" data-i18n="home.cap.notice">NOTICE</span>
+                  <span class="ca-line w-80"></span>
+                  <span class="ca-line w-55"></span>
+                  <span class="ca-line ca-em w-90"></span>
+                  <span class="ca-line w-40"></span>
+                </div>
+                <span class="ca-stamp" data-i18n="home.cap.explained">Explained</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="cap cap-forms reveal">
+            <div class="cap-art cap-art-forms" aria-hidden="true">
+              <div class="ca-form">
+                <div class="ca-form-head"><span data-i18n="home.cap.documents">Documents</span><span data-i18n="home.cap.checklist">Checklist</span></div>
+                <div class="ca-form-row"><span class="ca-box is-checked">✓</span><span class="ca-form-name" data-i18n="home.cap.proofId">Proof of identity</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                <div class="ca-form-row"><span class="ca-box is-checked">✓</span><span class="ca-form-name" data-i18n="home.cap.proofAddr">Proof of address</span><em data-i18n="home.cap.compulsory">Compulsory</em></div>
+                <div class="ca-form-row"><span class="ca-box"></span><span class="ca-form-name" data-i18n="home.cap.extraCopy">Extra copy</span><em class="is-optional" data-i18n="home.cap.optional">Optional</em></div>
+                <div class="ca-form-foot"><span data-i18n="sheet.where">Where to go</span><span data-i18n="home.cap.cost">Cost</span><span data-i18n="home.cap.time">Time</span></div>
+              </div>
+            </div>
+            <div class="cap-body">
+              <p class="cap-num">02</p>
+              <h3 data-i18n="home.cap2.title">Forms &amp; guide</h3>
+              <p data-i18n="home.cap2.desc">Ask about a government form, scheme or office. See compulsory and optional documents, costs to plan for, where to go, how long it takes, warnings and step-by-step guidance from a verified knowledge base.</p>
+              <a class="cap-link" href="#app-forms" data-open-tab="forms">
+                <span data-i18n="home.cap2.link">Ask about a form</span><span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="cap cap-track reveal">
+            <div class="cap-art cap-art-track" aria-hidden="true">
+              <div class="ca-track">
+                <div class="ca-track-head"><span class="ca-pill" data-i18n="home.cap.myPaperwork">My paperwork</span><span class="ca-sample" data-i18n="home.cap.sample">Sample</span></div>
+                <ol class="ca-timeline">
+                  <li class="is-done"><i></i><span data-i18n="status.started">Started</span></li>
+                  <li class="is-done"><i></i><span data-i18n="status.submitted">Submitted</span></li>
+                  <li class="is-now"><i></i><span data-i18n="status.under_review">Under review</span></li>
+                  <li><i></i><span data-i18n="status.approved">Approved</span></li>
+                </ol>
+                <div class="ca-reminder"><span class="ca-reminder-dot"></span><span data-i18n="home.cap.targetReminder">Target date · Reminder set</span></div>
+              </div>
+            </div>
+            <div class="cap-body">
+              <p class="cap-num">03</p>
+              <h3 data-i18n="home.cap3.title">My paperwork</h3>
+              <p data-i18n="home.cap3.desc">Keep every application in one place with its status, reference number, office, target date and timeline. Reminders and alerts show what needs attention.</p>
+              <a class="cap-link" href="#app-track" data-open-tab="track">
+                <span data-i18n="home.cap3.link">Open my paperwork</span><span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="cap cap-foryou reveal">
+            <div class="cap-body">
+              <p class="cap-num">04</p>
+              <h3 data-i18n="home.cap4.title">For you</h3>
+              <p data-i18n="home.cap4.desc">Tell Samajh who you are — student, farmer, worker, business owner and more — and see schemes, benefits, extra costs, documents and forms that fit your situation.</p>
+              <a class="cap-link" href="#app-foryou" data-open-tab="foryou">
+                <span data-i18n="home.cap4.link">See what fits you</span><span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <div class="cap-art cap-art-foryou" aria-hidden="true">
+              <div class="ca-foryou">
+                <div class="ca-role"><span data-i18n="foryou.iam">I am a</span><strong data-i18n="home.cap.student">Student</strong><i>▾</i></div>
+                <div class="ca-slip"><span data-i18n="home.cap.nsp">NSP scholarships</span><i>→</i></div>
+                <div class="ca-slip"><span data-i18n="home.cap.vidya">Vidya Lakshmi</span><i>→</i></div>
+                <div class="ca-slip ca-slip-muted"><span data-i18n="home.cap.alsoUseful">Also useful for everyone</span><i>→</i></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="cap cap-autofill cap-dark reveal">
+            <div class="cap-body">
+              <p class="cap-num">05</p>
+              <h3 data-i18n="home.cap5.title">Auto-fill</h3>
+              <p data-i18n="home.cap5.desc">Store your details once in a profile encrypted in your browser with your passphrase. Map them onto supported form templates, then copy, print or download locally.</p>
+              <a class="cap-link" href="#app-autofill" data-open-tab="autofill">
+                <span data-i18n="home.cap5.link">Open auto-fill</span><span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <div class="cap-art cap-art-autofill" aria-hidden="true">
+              <div class="ca-af">
+                <div class="ca-af-sheet">
+                  <div class="ca-af-row"><span data-i18n="home.cap.name">Name</span><i>••••••••</i></div>
+                  <div class="ca-af-row"><span data-i18n="home.cap.aadhaar">Aadhaar number</span><i>•••• •••• ••••</i></div>
+                  <div class="ca-af-row"><span data-i18n="home.cap.address">Address</span><i>••••••••••••</i></div>
+                </div>
+                <span class="ca-lock">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                  <span data-i18n="home.cap.encrypted">Encrypted on this device</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <article class="cap cap-centres reveal">
+            <div class="cap-art cap-art-centres" aria-hidden="true">
+              <div class="ca-centre">
+                <div class="ca-map">
+                  <span class="ca-road r1"></span>
+                  <span class="ca-road r2"></span>
+                  <span class="ca-road r3"></span>
+                  <span class="ca-pin"><i></i></span>
+                </div>
+                <div class="ca-result">
+                  <span class="ca-result-k" data-i18n="home.cap.serviceArea">Service · Area</span>
+                  <strong data-i18n="home.cap.officeResult">Office result</strong>
+                  <span class="ca-result-link" data-i18n="home.cap.openMaps">Open in Maps →</span>
+                </div>
+              </div>
+            </div>
+            <div class="cap-body">
+              <p class="cap-num">06</p>
+              <h3 data-i18n="home.cap6.title">Find a centre</h3>
+              <p data-i18n="home.cap6.desc">Search the office directory by service and area for Passport Seva Kendras, Aadhaar centres, RTOs, CSCs, tehsil offices and more. Open a result in Maps and confirm details before travelling.</p>
+              <a class="cap-link" href="#app-centres" data-open-tab="centres">
+                <span data-i18n="home.cap6.link">Find a centre</span><span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ---------- WHO IT IS FOR ---------- -->
+      <section class="audience" id="who" aria-labelledby="aud-title">
+        <div class="aud-intro reveal">
+          <p class="eyebrow">
+            <span class="eyebrow-mark" aria-hidden="true"></span>
+            <span data-i18n="home.aud.eyebrow">Who Samajh is for</span>
+          </p>
+          <h2 class="section-title" id="aud-title" data-i18n="home.aud.title" data-scroll-words>Made for people, not paperwork.</h2>
+          <p class="section-lede" data-i18n="home.aud.lede">Samajh is for anyone who has ever stared at an official letter and wondered what it actually means. You do not need to be good with computers or speak English to use it.</p>
+          <p class="aud-side-note" data-i18n="home.aud.sideNote">Students · Farmers · Workers · Business owners · Everyday citizens</p>
+        </div>
+
+        <div class="aud-list">
+          <article class="aud-row reveal">
+            <div class="aud-art" aria-hidden="true">
+              <svg viewBox="0 0 180 150" role="presentation">
+                <rect class="svg-tray" x="18" y="84" width="96" height="48" rx="2"/>
+                <path class="svg-ink" d="M18 84l12-22h84l-6 22"/>
+                <path class="svg-ink" d="M30 62v-14h60v14"/>
+                <path class="svg-verm" d="M100 28h44v58h-44z"/>
+                <path class="svg-ink" d="M109 41h26M109 50h20M109 59h24"/>
+                <path class="svg-ledger" d="M112 70l5 5 11-12"/>
+                <circle class="svg-paper svg-ink" cx="141" cy="106" r="19"/>
+                <path class="svg-ink" d="M141 95v11l7 5"/>
+                <path class="svg-verm" d="M48 40l44 12-6 18-44-12z"/>
+                <path class="svg-paper-fill" d="M48 40l3-8 44 12-3 8"/>
+              </svg>
+            </div>
+            <div class="aud-copy">
+              <p class="aud-name"><span data-i18n="home.aud1.name">Students</span><span class="aud-index" aria-hidden="true">01</span></p>
+              <h3 data-i18n="home.aud1.line">Scholarships, admissions and college circulars.</h3>
+              <p data-i18n="home.aud1.desc">Know what a notice asks for, which documents to keep ready and what to do before the deadline.</p>
+            </div>
+          </article>
+
+          <article class="aud-row reveal">
+            <div class="aud-art" aria-hidden="true">
+              <svg viewBox="0 0 180 150" role="presentation">
+                <circle class="svg-verm" cx="142" cy="30" r="12"/>
+                <path class="svg-ink" d="M20 118c22-16 46-18 70-8s44 10 70-6"/>
+                <path class="svg-ink" d="M28 100c20-13 40-14 60-6s38 8 62-3"/>
+                <path class="svg-ink" d="M38 84c16-10 32-11 48-5s32 6 50-1"/>
+                <path class="svg-ledger" d="M56 120v-22M72 118v-26M90 120v-24M108 119v-20"/>
+                <path class="svg-verm" d="M86 20h54v46H86z"/>
+                <path class="svg-paper-fill" d="M86 20l22 8-22 8z"/>
+                <path class="svg-ink" d="M96 40h32M96 48h24M96 56h28"/>
+                <circle class="svg-ledger-fill" cx="128" cy="68" r="7"/>
+              </svg>
+            </div>
+            <div class="aud-copy">
+              <p class="aud-name"><span data-i18n="home.aud2.name">Farmers</span><span class="aud-index" aria-hidden="true">02</span></p>
+              <h3 data-i18n="home.aud2.line">Scheme letters, land papers and application forms.</h3>
+              <p data-i18n="home.aud2.desc">Understand what a letter says and see the schemes, costs and offices connected to your situation.</p>
+            </div>
+          </article>
+
+          <article class="aud-row reveal">
+            <div class="aud-art" aria-hidden="true">
+              <svg viewBox="0 0 180 150" role="presentation">
+                <path class="svg-ink" d="M54 54c0-20 16-34 36-34s36 14 36 34H54z"/>
+                <path class="svg-verm" d="M90 20v34"/>
+                <path class="svg-ink" d="M48 54h84"/>
+                <rect class="svg-paper svg-ink" x="58" y="70" width="64" height="60" rx="2"/>
+                <path class="svg-ink" d="M72 84h36M72 94h28M72 104h32M72 114h20"/>
+                <circle class="svg-ledger" cx="110" cy="115" r="6"/>
+                <path class="svg-ink" d="M38 112l-14 20M128 34l18-16M148 44l16-4"/>
+                <circle class="svg-verm" cx="34" cy="48" r="12"/>
+                <circle class="svg-paper-fill svg-ink" cx="34" cy="48" r="5"/>
+              </svg>
+            </div>
+            <div class="aud-copy">
+              <p class="aud-name"><span data-i18n="home.aud3.name">Workers</span><span class="aud-index" aria-hidden="true">03</span></p>
+              <h3 data-i18n="home.aud3.line">Registration, wages and benefit notices.</h3>
+              <p data-i18n="home.aud3.desc">Read confusing paperwork in your language and keep track of the steps that follow.</p>
+            </div>
+          </article>
+
+          <article class="aud-row reveal">
+            <div class="aud-art" aria-hidden="true">
+              <svg viewBox="0 0 180 150" role="presentation">
+                <path class="svg-ink" d="M32 58h116v72H32z"/>
+                <path class="svg-verm" d="M26 58l12-22h104l12 22"/>
+                <path class="svg-ink" d="M44 58v-22M76 58v-22M108 58v-22M140 58v-22"/>
+                <path class="svg-ink" d="M32 58h116"/>
+                <path class="svg-ledger" d="M48 78h56M48 90h64M48 102h48M48 114h58"/>
+                <rect class="svg-paper svg-ink" x="116" y="76" width="38" height="48" rx="2"/>
+                <path class="svg-ink" d="M124 88h22M124 98h16M124 108h20"/>
+                <circle class="svg-verm" cx="140" cy="70" r="5"/>
+              </svg>
+            </div>
+            <div class="aud-copy">
+              <p class="aud-name"><span data-i18n="home.aud4.name">Small business owners</span><span class="aud-index" aria-hidden="true">04</span></p>
+              <h3 data-i18n="home.aud4.line">Licences, registrations and everyday notices.</h3>
+              <p data-i18n="home.aud4.desc">Prepare the right documents, understand where to go and keep each application moving.</p>
+            </div>
+          </article>
+
+          <article class="aud-row reveal">
+            <div class="aud-art" aria-hidden="true">
+              <svg viewBox="0 0 180 150" role="presentation">
+                <path class="svg-ink" d="M30 132V64l44-32 44 32v68"/>
+                <path class="svg-ink" d="M118 132V88h30v44M22 132h140"/>
+                <rect class="svg-tray svg-ink" x="54" y="78" width="40" height="54"/>
+                <path class="svg-ink" d="M62 92h24M62 102h24M62 112h18"/>
+                <circle class="svg-verm" cx="122" cy="58" r="16"/>
+                <path class="svg-paper-fill" d="M122 48a10 10 0 1 1 0 20a10 10 0 1 1 0-20M122 58v10"/>
+                <path class="svg-ledger" d="M140 118l8 8 16-20"/>
+              </svg>
+            </div>
+            <div class="aud-copy">
+              <p class="aud-name"><span data-i18n="home.aud5.name">Everyday citizens</span><span class="aud-index" aria-hidden="true">05</span></p>
+              <h3 data-i18n="home.aud5.line">Bills, public services and official letters.</h3>
+              <p data-i18n="home.aud5.desc">Turn dense official language into clear facts, dates and a next step you can take.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ---------- HOW IT WORKS ---------- -->
+      <section class="how" id="how-it-works" aria-labelledby="how-title">
+        <header class="section-head reveal">
+          <p class="eyebrow">
+            <span class="eyebrow-mark" aria-hidden="true"></span>
+            <span data-i18n="home.how.eyebrow">How it works</span>
+          </p>
+          <h2 class="section-title" id="how-title" data-i18n="home.how.title" data-scroll-words>Three steps from “I don’t understand” to “I know what to do.”</h2>
+        </header>
+
+        <div class="how-flow">
+          <svg class="how-path" viewBox="0 0 1160 170" fill="none" aria-hidden="true" preserveAspectRatio="none">
+            <path d="M130 54 C 300 4, 430 128, 580 82 S 850 20, 1030 100" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 7"/>
+            <circle cx="130" cy="54" r="5" fill="currentColor"/>
+            <circle cx="580" cy="82" r="5" fill="currentColor"/>
+            <circle cx="1030" cy="100" r="5" fill="currentColor"/>
+          </svg>
+
+          <article class="how-step how-step-1 reveal">
+            <span class="how-ghost" aria-hidden="true">01</span>
+            <div class="how-art how-art-1" aria-hidden="true">
+              <div class="how-paper">
+                <span class="how-paper-line w-80"></span>
+                <span class="how-paper-line w-60"></span>
+                <span class="how-paper-line w-90"></span>
+              </div>
+              <span class="how-upload">↑</span>
+            </div>
+            <p class="how-kicker" data-i18n="home.how.step1.k">Step one</p>
+            <h3 data-i18n="home.how.step1.title">Bring your document or question.</h3>
+            <p data-i18n="home.how.step1.desc">Photograph or upload a bill, notice, letter, agreement or circular. Or type a question about a government form, scheme or office.</p>
+          </article>
+
+          <article class="how-step how-step-2 reveal">
+            <span class="how-ghost" aria-hidden="true">02</span>
+            <div class="how-art how-art-2" aria-hidden="true">
+              <span class="how-lang" lang="hi">समझ</span>
+              <span class="how-lang" lang="mr">स्पष्ट</span>
+              <span class="how-lang" lang="ta">தெளிவு</span>
+              <span class="how-lang" lang="bn">স্পষ্ট</span>
+            </div>
+            <p class="how-kicker" data-i18n="home.how.step2.k">Step two</p>
+            <h3 data-i18n="home.how.step2.title">Understand the guidance in your language.</h3>
+            <p data-i18n="home.how.step2.desc">Samajh reads it with Gemma 4 and lays it out plainly: what it says, what it asks of you, what it may cost and by when — in any of ten languages.</p>
+          </article>
+
+          <article class="how-step how-step-3 reveal">
+            <span class="how-ghost" aria-hidden="true">03</span>
+            <div class="how-art how-art-3" aria-hidden="true">
+              <div class="how-check"><span>✓</span></div>
+              <span class="how-arrow-line"></span>
+              <div class="how-next" data-i18n="home.how.next">Next step</div>
+            </div>
+            <p class="how-kicker" data-i18n="home.how.step3.k">Step three</p>
+            <h3 data-i18n="home.how.step3.title">Take your next step with confidence.</h3>
+            <p data-i18n="home.how.step3.desc">Follow numbered actions, keep an application timeline, prepare supported forms with auto-fill or find which office to visit. Always verify on the official portal before acting.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ---------- TRUST & TRANSPARENCY ---------- -->
+      <section class="trust" id="trust" aria-labelledby="trust-title">
+        <div class="trust-top">
+          <div class="trust-intro reveal">
+            <p class="eyebrow">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="home.trust.eyebrow">Trust &amp; transparency</span>
+            </p>
+            <h2 class="section-title" id="trust-title" data-i18n="home.trust.title" data-scroll-words>Clarity comes with honesty.</h2>
+            <p class="section-lede" data-i18n="home.trust.lede">Samajh is here to explain, prepare and point you in the right direction — never to pretend it is the government.</p>
+            <div class="trust-seal" aria-hidden="true">
+              <span data-i18n="home.trust.seal1">PLAIN</span><span data-i18n="home.trust.seal2">ANSWERS</span><span data-i18n="home.trust.seal3">ONLY</span>
             </div>
           </div>
 
-          <label class="save-toggle" id="save-toggle-wrap" hidden>
-            <input type="checkbox" id="save-toggle" />
-            <span data-i18n="doc.saveToggle">Keep this scan in my encrypted vault (auto-deletes after 30 days)</span>
-          </label>
-
-          <p class="side-note" data-i18n="doc.privacy">Processed in memory. If you sign in and save, the scan is encrypted with a key only your account can open.</p>
-
-          <div class="vault" id="vault" hidden>
-            <p class="section-label" data-i18n="vault.title">My vault</p>
-            <div id="vault-list"></div>
-            <button class="link-btn danger" id="vault-delete-all" type="button" data-i18n="vault.deleteAll">Delete all stored scans</button>
+          <div class="trust-grid">
+            <article class="trust-item reveal">
+              <p class="trust-k">01</p>
+              <h3 data-i18n="home.trust1.title">Multilingual assistance</h3>
+              <p data-i18n="home.trust1.desc">Ask in any of ten languages: English, Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Kannada, Malayalam or Punjabi. Answers, read-aloud and checklist PDFs follow your language.</p>
+            </article>
+            <article class="trust-item reveal">
+              <p class="trust-k">02</p>
+              <h3 data-i18n="home.trust2.title">Privacy-conscious handling</h3>
+              <p data-i18n="home.trust2.desc">Documents are processed in memory and nothing is saved unless you choose. Saved scans are encrypted with a key only your account can open and auto-delete after 30 days.</p>
+            </article>
+            <article class="trust-item reveal">
+              <p class="trust-k">03</p>
+              <h3 data-i18n="home.trust3.title">Understandable explanations</h3>
+              <p data-i18n="home.trust3.desc">Key facts, deadlines, warnings and next actions are laid out in order. Form guidance separates compulsory documents, optional documents, costs and processing time.</p>
+            </article>
+            <article class="trust-item reveal">
+              <p class="trust-k">04</p>
+              <h3 data-i18n="home.trust4.title">Clear about AI</h3>
+              <p data-i18n="home.trust4.desc">Samajh uses AI to help explain documents and answer questions. It can be incomplete or wrong, so always confirm fees, documents, addresses and deadlines on the official government portal before you act.</p>
+            </article>
           </div>
+        </div>
+
+        <aside class="trust-boundary reveal" aria-labelledby="boundary-title">
+          <div class="boundary-head">
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> <span data-i18n="home.trust.boundaries">Boundaries</span></p>
+            <h3 id="boundary-title" data-i18n="home.trust.boundaryTitle">What Samajh does — and doesn't do</h3>
+          </div>
+          <div class="boundary-cols">
+            <div class="boundary-col boundary-does">
+              <p class="boundary-label"><span class="boundary-mark">✓</span> <span data-i18n="home.trust.does">What it does</span></p>
+              <ul>
+                <li data-i18n="home.trust.do1">Explains documents in plain language and flags deadlines or scam warnings.</li>
+                <li data-i18n="home.trust.do2">Guides you through forms using a verified knowledge base.</li>
+                <li data-i18n="home.trust.do3">Tracks applications you add yourself.</li>
+                <li data-i18n="home.trust.do4">Suggests schemes for your profile and finds offices in a sample directory.</li>
+                <li data-i18n="home.trust.do5">Auto-fills supported form templates locally, in your browser.</li>
+              </ul>
+            </div>
+            <div class="boundary-col boundary-doesnt">
+              <p class="boundary-label"><span class="boundary-mark">×</span> <span data-i18n="home.trust.doesnt">What it doesn't do</span></p>
+              <ul>
+                <li data-i18n="home.trust.dont1">Submit government applications on your behalf.</li>
+                <li data-i18n="home.trust.dont2">Process government payments.</li>
+                <li data-i18n="home.trust.dont3">Retrieve live government application statuses.</li>
+                <li data-i18n="home.trust.dont4">Replace official portals, offices or decisions.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="boundary-note" data-i18n="home.trust.note">AI guidance is a starting point, not an official decision. Verify every fee, document and deadline on the official government portal before you act.</p>
         </aside>
+      </section>
 
-        <article class="doc-reading" id="doc-reading" aria-live="polite">
-          <div class="empty-state">
-            <p class="empty-kicker" data-i18n="doc.kicker">The reading desk</p>
-            <p class="empty-lede" data-i18n="doc.lede">Upload a document on the left. Samajh reads it with Gemma 4 and explains what it says, what it asks of you, and by when — in your language.</p>
+      <!-- ---------- CLOSING CTA ---------- -->
+      <section class="closing" id="open-sarthi" aria-labelledby="close-title">
+        <div class="closing-inner">
+          <p class="eyebrow closing-eyebrow reveal">
+            <span class="eyebrow-mark" aria-hidden="true"></span>
+            <span data-i18n="home.close.eyebrow">Start with one document or one question</span>
+          </p>
+          <h2 class="closing-title reveal" id="close-title" data-scroll-words>
+            <span data-i18n="home.close.titleA">Your next step starts with</span>
+            <em data-i18n="home.close.titleB">understanding.</em>
+          </h2>
+          <p class="closing-desc reveal" data-i18n="home.close.desc">Open SARTHI and bring the letter, form or question that has been sitting on your desk. We will help you make sense of it.</p>
+          <div class="closing-actions reveal">
+            <a class="btn-editorial btn-primary btn-primary-light" href="#app" data-open-tab="dash">
+              <span data-i18n="home.close.cta">Open SARTHI</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="btn-editorial btn-ghost" href="#capabilities">
+              <span data-i18n="home.close.secondary">See all six tools</span>
+            </a>
           </div>
-          <div class="loading" id="doc-loading" hidden>
-            <span class="loading-rule"></span>
-            <p data-i18n="doc.loading">Reading the document…</p>
+          <p class="closing-note reveal" data-i18n="home.close.note">No account needed to read a document or ask a question. Sign in only when you want to save, track or personalise.</p>
+        </div>
+
+        <div class="closing-art" aria-hidden="true">
+          <div class="closing-sheet closing-sheet-back"></div>
+          <div class="closing-sheet closing-sheet-front">
+            <span class="closing-sheet-kicker" data-i18n="home.close.sheetNext">NEXT STEP</span>
+            <span class="closing-sheet-line w-80"></span>
+            <span class="closing-sheet-line w-55"></span>
+            <span class="closing-sheet-line w-90"></span>
+            <span class="closing-sheet-line w-40"></span>
+            <div class="closing-check">
+              <span class="closing-check-mark">✓</span>
+              <span data-i18n="home.close.understood">Understood</span>
+            </div>
           </div>
-          <div class="doc-result" id="doc-result" hidden></div>
-          <div class="error-note" id="doc-error" hidden></div>
-        </article>
+          <span class="closing-stamp" data-i18n="home.close.stamp">Begin here</span>
+        </div>
+      </section>
+
+    </div>
+    </div>
+
+    <!-- ============ EXPLORE DESTINATION ============ -->
+    <section class="panel work-panel explore-panel" id="panel-explore" data-page="explore" aria-labelledby="explore-title" hidden inert>
+      <div class="dash">
+        <header class="work-hero explore-hero">
+          <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span><span data-i18n="explore.kicker">Opportunity directory</span></p>
+          <h1 class="work-title" id="explore-title" data-i18n="nav.explore">Explore</h1>
+          <p class="work-lede" data-i18n="explore.lede">Find scholarships, schemes, public services and assistance centres in the Samajh directory.</p>
+          <div class="explore-search" role="search" aria-labelledby="explore-search-label">
+            <label id="explore-search-label" for="explore-search" data-i18n="explore.search">Search the directory</label>
+            <div class="explore-search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              <input id="explore-search" type="search" maxlength="160" data-i18n-placeholder="explore.placeholder" placeholder="Try scholarship, Ayushman or Delhi" />
+            </div>
+          </div>
+        </header>
+        <div class="explore-body">
+          <div class="explore-filters" id="explore-filters" role="group" aria-label="Categories" data-i18n-aria-label="explore.categories"></div>
+          <p id="explore-status" class="explore-status" role="status"></p>
+          <button class="dash-link" id="explore-retry" type="button" data-i18n="dash.retry" hidden>Try again</button>
+          <div class="explore-results" id="explore-results"></div>
+          <button class="dash-link explore-more" id="explore-more" type="button" data-i18n="explore.more" hidden>Show more results</button>
+          <div class="explore-shortcuts">
+            <details class="dash-module">
+              <summary class="dash-module-title" id="dash-reco-title" data-i18n="dash.reco.title">Schemes worth a look</summary>
+              <p class="dash-module-note" data-i18n="dash.reco.note">Suggestions come from Samajh's local knowledge base. Check the official source before acting.</p>
+              <span class="dash-count" id="dash-reco-count" hidden></span>
+              <div class="dash-module-body" id="dash-reco-body" aria-live="polite"></div>
+              <footer class="dash-module-foot">
+                <button class="dash-link" type="button" data-dash-tab="foryou" data-i18n="dash.reco.open">Explore all recommendations</button>
+              </footer>
+            </details>
+            <details class="dash-module">
+              <summary class="dash-module-title" id="dash-centres-title" data-i18n="dash.centres.title">Where to go next</summary>
+              <p class="dash-module-note" data-i18n="dash.centres.note">A sample from the office directory. Confirm the address and hours before travelling.</p>
+              <span class="dash-count" id="dash-centres-count" hidden></span>
+              <div class="dash-module-body" id="dash-centres-body" aria-live="polite"></div>
+              <footer class="dash-module-foot">
+                <button class="dash-link" type="button" data-dash-tab="centres" data-i18n="dash.centres.open">Open the centre directory</button>
+              </footer>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MY DOCS DESTINATION ============ -->
+    <section class="panel work-panel" id="panel-work" data-page="docs" aria-labelledby="work-title" hidden inert>
+      <div class="dash">
+        <div class="dash-work-view" id="work-view">
+          <header class="work-hero">
+            <p class="eyebrow">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="docs.kicker">Personal workspace</span>
+            </p>
+            <h1 class="work-title" id="work-title" data-i18n="nav.docs">My Docs</h1>
+            <p class="work-lede" data-i18n="work.lede">Your documents, applications and ongoing work in one place.</p>
+            <ul class="work-legend" aria-label="Record sources" data-i18n-aria-label="work.legend.aria">
+              <li><span class="work-legend-dot is-maintained" aria-hidden="true"></span><span data-i18n="work.legend.maintained">Maintained by you</span></li>
+              <li><span class="work-legend-dot is-verified" aria-hidden="true"></span><span data-i18n="work.legend.verified">Read or checked in Samajh</span></li>
+            </ul>
+          </header>
+
+          <nav class="docs-sections" aria-label="My Docs sections" data-i18n-aria-label="docs.sections">
+            <a href="#docs" data-docs-nav="overview" data-i18n="work.overview.kicker">Overview</a>
+            <a href="#docs/documents" data-docs-nav="documents" data-i18n="docs.documents">Documents</a>
+            <a href="#docs/scholarships" data-docs-nav="scholarships" data-i18n="docs.scholarships">Scholarships</a>
+            <a href="#docs/applications" data-docs-nav="applications" data-i18n="work.apps.kicker">Applications</a>
+            <a href="#docs/drafts" data-docs-nav="drafts" data-i18n="docs.drafts">Forms and drafts</a>
+            <a href="#docs/pending" data-docs-nav="pending" data-i18n="work.pending.kicker">Pending work</a>
+          </nav>
+          <section class="work-overview" data-docs-section="overview" aria-labelledby="work-overview-title">
+            <div class="work-overview-head">
+              <div>
+                <p class="dash-kicker" data-i18n="work.overview.kicker">Overview</p>
+                <h2 class="dash-section-title" id="work-overview-title" data-i18n="work.overview.title">At a glance</h2>
+              </div>
+              <p class="work-overview-note" data-i18n="work.overview.note">Counts come only from your saved records and this browser session. No sample data is counted.</p>
+            </div>
+            <div class="work-stat-grid">
+              <button class="work-stat" type="button" data-dash-jump="work-applications">
+                <span class="work-stat-label" data-i18n="work.stat.apps">Applications tracked</span>
+                <span class="work-stat-value" id="work-stat-apps">—</span>
+                <span class="work-stat-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="work-stat" type="button" data-dash-jump="work-documents">
+                <span class="work-stat-label" data-i18n="work.stat.docs">Documents saved</span>
+                <span class="work-stat-value" id="work-stat-docs">—</span>
+                <span class="work-stat-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="work-stat" type="button" data-dash-jump="work-scholarships">
+                <span class="work-stat-label" data-i18n="docs.scholarships">Scholarships</span>
+                <span class="work-stat-value" id="work-stat-scholarships">—</span>
+                <span class="work-stat-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="work-stat" type="button" data-dash-jump="work-reminders">
+                <span class="work-stat-label" data-i18n="work.stat.alerts">Open reminders</span>
+                <span class="work-stat-value" id="work-stat-alerts">—</span>
+                <span class="work-stat-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="work-stat" type="button" data-dash-jump="work-drafts">
+                <span class="work-stat-label" data-i18n="work.stat.drafts">Draft form fields (this session)</span>
+                <span class="work-stat-value" id="work-stat-drafts">0</span>
+                <span class="work-stat-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="work-stat" type="button" data-dash-jump="work-pending">
+                <span class="work-stat-label" data-i18n="work.stat.approvals">Approvals waiting (this session)</span>
+                <span class="work-stat-value" id="work-stat-approvals">0</span>
+                <span class="work-stat-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="dash-actions work-tools" data-docs-section="overview" aria-labelledby="dash-actions-title">
+            <div class="dash-section-head">
+              <div>
+                <p class="dash-kicker" data-i18n="dash.actions.kicker">Start here</p>
+                <h2 class="dash-section-title" id="dash-actions-title" data-i18n="docs.tools">Paperwork tools in SARTHI</h2>
+              </div>
+              <p class="dash-actions-lede" data-i18n="dash.actions.lede">Choose the door that fits the task in front of you. Every tool opens in the same desk.</p>
+            </div>
+            <div class="dash-action-grid">
+              <button class="dash-action" type="button" data-dash-tab="doc">
+                <span class="dash-action-num">01</span>
+                <span class="dash-action-copy">
+                  <span class="dash-action-title" data-i18n="dash.action.doc.title">Read a document</span>
+                  <span class="dash-action-desc" data-i18n="dash.action.doc.desc">Upload a bill, notice or letter and get a plain-language reading.</span>
+                </span>
+                <span class="dash-action-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="dash-action" type="button" data-dash-tab="forms">
+                <span class="dash-action-num">02</span>
+                <span class="dash-action-copy">
+                  <span class="dash-action-title" data-i18n="dash.action.forms.title">Find forms and guidance</span>
+                  <span class="dash-action-desc" data-i18n="dash.action.forms.desc">Ask about a form, scheme or office and see what to prepare.</span>
+                </span>
+                <span class="dash-action-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="dash-action" type="button" data-dash-tab="track">
+                <span class="dash-action-num">03</span>
+                <span class="dash-action-copy">
+                  <span class="dash-action-title" data-i18n="dash.action.track.title">Track paperwork</span>
+                  <span class="dash-action-desc" data-i18n="dash.action.track.desc">Keep applications, deadlines and references in one place.</span>
+                </span>
+                <span class="dash-action-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="dash-action" type="button" data-dash-tab="autofill">
+                <span class="dash-action-num">04</span>
+                <span class="dash-action-copy">
+                  <span class="dash-action-title" data-i18n="dash.action.autofill.title">Open Auto-fill</span>
+                  <span class="dash-action-desc" data-i18n="dash.action.autofill.desc">Fill supported forms locally, with details encrypted in your browser.</span>
+                </span>
+                <span class="dash-action-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </section>
+
+          <div class="dash-body work-body">
+            <div class="dash-main">
+              <section class="dash-module work-module" id="work-documents" data-docs-section="documents" aria-labelledby="dash-docs-title" hidden inert>
+                <header class="dash-module-head">
+                  <div>
+                    <p class="dash-kicker" data-i18n="work.docs.kicker">My Documents</p>
+                    <h2 class="dash-module-title" id="dash-docs-title" data-i18n="dash.docs.title">Your encrypted vault</h2>
+                  </div>
+                  <span class="dash-count" id="dash-docs-count" hidden></span>
+                </header>
+                <p class="dash-module-note" data-i18n="dash.docs.note">Only document details are shown here. The files themselves stay encrypted in your vault.</p>
+                <p class="dash-module-note dash-retention" id="dash-docs-retention">Saved scans auto-delete after the retention period, or the moment you delete them.</p>
+                <form class="docs-upload" id="docs-upload" hidden>
+                  <label for="docs-file" data-i18n="docs.upload">Upload a document image</label>
+                  <input id="docs-file" type="file" accept="image/*" required />
+                  <button class="dash-link" type="submit" data-i18n="doc.saveVault">Save to my vault</button>
+                  <p id="docs-upload-status" role="status"></p>
+                </form>
+                <div class="dash-module-body" id="dash-docs-body" aria-live="polite">
+                  <div class="dash-state dash-state-loading"><span class="dash-state-rule" aria-hidden="true"></span><p data-i18n="dash.loading.docs">Opening your saved documents…</p></div>
+                </div>
+                <footer class="dash-module-foot">
+                  <button class="dash-link" type="button" data-dash-tab="doc" data-i18n="dash.docs.open">Open the reading desk</button>
+                </footer>
+              </section>
+
+              <section class="dash-module work-module" data-docs-section="scholarships" aria-labelledby="docs-scholarships-title" hidden inert>
+                <header class="dash-module-head">
+                  <h2 class="dash-module-title" id="docs-scholarships-title" data-i18n="docs.scholarships">Scholarships</h2>
+                </header>
+                <p class="dash-module-note" data-i18n="docs.scholarshipNote">Bookmarks aren’t available. This section shows scholarship applications you’ve added to your tracker.</p>
+                <div class="dash-module-body" id="docs-scholarships-body" aria-live="polite"></div>
+                <footer class="dash-module-foot">
+                  <button class="dash-link" type="button" data-dash-tab="track" data-i18n="dash.paperwork.open">Open my paperwork</button>
+                  <a class="dash-link" href="#explore" data-explore-category="education" data-i18n="docs.findScholarships">Find scholarships</a>
+                </footer>
+              </section>
+
+              <section class="dash-module work-module" id="work-applications" data-docs-section="applications" aria-labelledby="dash-paperwork-title" hidden inert>
+                <header class="dash-module-head">
+                  <div>
+                    <p class="dash-kicker" data-i18n="work.apps.kicker">Applications</p>
+                    <h2 class="dash-module-title" id="dash-paperwork-title" data-i18n="work.stat.apps">Applications tracked</h2>
+                  </div>
+                  <span class="dash-count" id="dash-paperwork-count" hidden></span>
+                </header>
+                <div class="work-source-row">
+                  <span class="work-source-pill is-user"><span class="work-legend-dot is-maintained" aria-hidden="true"></span><span data-i18n="work.legend.maintained">Maintained by you</span></span>
+                  <span class="work-source-pill is-verified"><span class="work-legend-dot is-verified" aria-hidden="true"></span><span data-i18n="work.apps.verifiedNone">Not verified by government</span></span>
+                </div>
+                <p class="dash-module-note" data-i18n="dash.paperwork.note">Tracking is maintained by you in Samajh. It is not an official government status.</p>
+                <div class="dash-module-body" id="dash-paperwork-body" aria-live="polite">
+                  <div class="dash-state dash-state-loading"><span class="dash-state-rule" aria-hidden="true"></span><p data-i18n="dash.loading.paperwork">Opening your paperwork…</p></div>
+                </div>
+                <footer class="dash-module-foot">
+                  <button class="dash-link" type="button" data-dash-tab="track" data-i18n="dash.paperwork.open">Open my paperwork</button>
+                </footer>
+              </section>
+
+              <section class="dash-module work-module" id="work-pending" data-docs-section="pending" aria-labelledby="work-pending-title" hidden inert>
+                <header class="dash-module-head">
+                  <div>
+                    <p class="dash-kicker" data-i18n="work.pending.kicker">Pending Work</p>
+                    <h2 class="dash-module-title" id="work-pending-title" data-i18n="work.pending.title">What is waiting</h2>
+                  </div>
+                  <span class="dash-count" id="work-pending-count" hidden></span>
+                </header>
+                <p class="dash-module-note" data-i18n="work.pending.note">Real tasks and missing details from your records and this session.</p>
+                <div class="dash-module-body" id="work-pending-body" aria-live="polite">
+                  <div class="dash-state dash-state-empty">
+                    <p class="dash-state-title" data-i18n="work.pending.empty">Nothing is waiting in Pending Work.</p>
+                    <p data-i18n="work.pending.emptyNote">When SARTHI needs a missing detail, an approval, or a reminder needs attention, it appears here.</p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="dash-module work-module" id="work-drafts" data-docs-section="drafts" aria-labelledby="work-drafts-title" hidden inert>
+                <header class="dash-module-head">
+                  <div>
+                    <p class="dash-kicker" data-i18n="work.drafts.kicker">Drafts &amp; Prepared Forms</p>
+                    <h2 class="dash-module-title" id="work-drafts-title" data-i18n="work.drafts.title">Kept in memory or on this device</h2>
+                  </div>
+                </header>
+                <p class="dash-module-note" data-i18n="work.drafts.note">SARTHI drafts are kept in page memory and clear when you leave. Auto-fill profiles are saved encrypted on this device.</p>
+                <div class="dash-module-body" id="work-drafts-body" aria-live="polite"></div>
+                <footer class="dash-module-foot">
+                  <button class="dash-link" type="button" data-dash-tab="autofill" data-i18n="dash.action.autofill.title">Open Auto-fill</button>
+                  <button class="dash-link" type="button" data-dash-tab="forms" data-i18n="tab.forms">Forms &amp; guide</button>
+                </footer>
+              </section>
+
+              <section class="dash-module work-module" id="work-activity" data-docs-section="overview" aria-labelledby="dash-activity-title">
+                <header class="dash-module-head">
+                  <div>
+                    <p class="dash-kicker" data-i18n="work.activity.kicker">Recent Activity</p>
+                    <h2 class="dash-module-title" id="dash-activity-title" data-i18n="dash.activity.title">What has moved</h2>
+                  </div>
+                </header>
+                <p class="dash-module-note" data-i18n="dash.activity.note">Built only from your tracked applications and saved documents.</p>
+                <div class="dash-module-body" id="dash-activity-body" aria-live="polite">
+                  <div class="dash-state dash-state-loading"><span class="dash-state-rule" aria-hidden="true"></span><p data-i18n="dash.loading.activity">Looking back over your records…</p></div>
+                </div>
+              </section>
+            </div>
+
+            <aside class="dash-aside work-aside">
+              <section class="dash-module work-module" id="work-reminders" data-docs-section="pending" aria-labelledby="dash-alerts-title" hidden inert>
+                <header class="dash-module-head">
+                  <div>
+                    <p class="dash-kicker" data-i18n="work.reminders.kicker">Reminders &amp; Alerts</p>
+                    <h2 class="dash-module-title" id="dash-alerts-title" data-i18n="dash.alerts.title">What needs attention</h2>
+                  </div>
+                  <span class="dash-count" id="dash-alerts-count" hidden></span>
+                </header>
+                <p class="dash-module-note" data-i18n="dash.alerts.note">Reminders come from your own tracked paperwork and saved scans. They are not official government notices.</p>
+                <div class="dash-module-body" id="dash-alerts-body" aria-live="polite">
+                  <div class="dash-state dash-state-loading"><span class="dash-state-rule" aria-hidden="true"></span><p data-i18n="dash.loading.alerts">Checking reminders…</p></div>
+                </div>
+                <footer class="dash-module-foot">
+                  <button class="dash-link" type="button" data-dash-open-alerts data-i18n="dash.alerts.open">Open all alerts</button>
+                </footer>
+              </section>
+
+              <section class="dash-privacy" data-docs-section="overview" aria-labelledby="dash-privacy-title">
+                <p class="dash-kicker" data-i18n="dash.meta.privacy">Privacy</p>
+                <h2 id="dash-privacy-title" data-i18n="dash.privacy.title">Your desk, your data</h2>
+                <p data-i18n="dash.privacy.body">Nothing personal is saved unless you choose. Saved scans are encrypted with a key only your account can open. Signing out clears this dashboard.</p>
+                <button class="dash-link" type="button" id="dash-privacy-link" data-i18n="dash.privacy.link">Read the privacy note</button>
+              </section>
+            </aside>
+          </div>
+
+          <section class="dash-module work-sarthi-module" data-docs-section="overview" aria-labelledby="work-sarthi-title">
+            <header class="dash-module-head">
+              <div>
+                <p class="dash-kicker" data-i18n="work.sarthi.kicker">Recent SARTHI work</p>
+                <h2 class="dash-module-title" id="work-sarthi-title" data-i18n="work.sarthi.title">Conversations in this session</h2>
+              </div>
+            </header>
+            <p class="dash-module-note" data-i18n="work.sarthi.note">Conversations stay in this page's memory and clear when you sign out. Open the SARTHI workspace to continue a task or review an approval.</p>
+            <div class="work-sarthi-body" id="work-sarthi-body" aria-live="polite">
+              <p class="dash-state-empty" data-i18n="work.sarthi.empty">No SARTHI conversations yet in this session.</p>
+            </div>
+            <footer class="dash-module-foot">
+              <button class="dash-link" type="button" data-open-tab="dash" data-i18n="work.sarthi.open">Open the SARTHI workspace</button>
+            </footer>
+          </section>
+        </div><!-- /.dash-work-view -->
+      </div>
+    </section>
+
+    <!-- ============ SARTHI CONVERSATIONAL WORKSPACE ============ -->
+    <div id="sarthi-page" data-page="sarthi" hidden inert>
+    <section class="panel dash-panel" id="panel-dash" aria-labelledby="sarthi-title" hidden>
+      <div class="dash">
+        <div class="dash-sarthi-view">
+        <!-- ============ SARTHI CONVERSATIONAL AGENT WORKSPACE ============ -->
+        <section class="sarthi is-history-collapsed" id="sarthi-workspace" aria-labelledby="sarthi-title">
+          <header class="sarthi-head">
+            <div class="sarthi-brand">
+              <button class="sarthi-ghost-btn sarthi-icon-btn sarthi-history-toggle" type="button" id="sarthi-history-toggle" aria-controls="sarthi-history-panel" aria-expanded="false" aria-label="Conversations" data-i18n-aria-label="sarthi.history.title" title="Conversations" data-i18n-title="sarthi.history.title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+              </button>
+              <span class="sarthi-mark" aria-hidden="true">
+                <img src="/sarthi-logo.svg" alt="" width="32" height="32" decoding="async" />
+              </span>
+              <div class="sarthi-head-copy">
+                <p class="sarthi-eyebrow" data-i18n="sarthi.kicker">SARTHI · conversational agent</p>
+                <h1 class="sarthi-title" id="sarthi-title">SARTHI</h1>
+              </div>
+            </div>
+            <div class="sarthi-head-meta">
+              <p class="sarthi-engine" id="sarthi-engine-state" data-state="not-connected"></p>
+              <p class="sarthi-engine-note" id="sarthi-engine-note" hidden></p>
+              <details class="sarthi-privacy-details">
+                <summary data-i18n="dash.meta.privacy">Privacy</summary>
+                <p class="sarthi-privacy" data-i18n="sarthi.privacy">Conversations stay in this page's memory and clear when you sign out. Nothing is sent to a government system without your explicit confirmation.</p>
+              </details>
+            </div>
+          </header>
+
+          <div class="sarthi-grid">
+            <button class="sarthi-history-backdrop" type="button" id="sarthi-history-backdrop" tabindex="-1" aria-label="Close" data-i18n-aria-label="common.close" data-close-history="1" hidden></button>
+            <aside class="sarthi-panel sarthi-history" id="sarthi-history-panel" aria-labelledby="sarthi-history-title" hidden>
+              <div class="sarthi-panel-head">
+                <h3 id="sarthi-history-title" data-i18n="sarthi.history.title">Conversations</h3>
+                <div class="sarthi-history-actions">
+                  <button class="sarthi-ghost-btn" type="button" id="sarthi-new" data-i18n="sarthi.history.new">New conversation</button>
+                  <button class="sarthi-ghost-btn sarthi-icon-btn sarthi-history-close" type="button" data-close-history="1" aria-label="Close" data-i18n-aria-label="common.close" title="Close" data-i18n-title="common.close">×</button>
+                </div>
+              </div>
+              <div class="sarthi-history-list" id="sarthi-history-list"></div>
+            </aside>
+
+            <div class="sarthi-chat">
+              <div class="sarthi-messages" id="sarthi-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+              <details class="sarthi-activity-inline" id="sarthi-activity-details">
+                <summary class="sarthi-activity-summary">
+                  <span class="sarthi-activity-chevron" aria-hidden="true">▸</span>
+                  <span data-i18n="sarthi.activity.title">Agent activity</span>
+                  <span class="sarthi-activity-count" id="sarthi-activity-count" hidden></span>
+                </summary>
+                <div class="sarthi-activity-body">
+                  <ol class="sarthi-activity" id="sarthi-activity" aria-live="polite"></ol>
+                  <div class="sarthi-task-card" id="sarthi-task"></div>
+                </div>
+              </details>
+              <div class="sarthi-composer">
+                <div class="sarthi-attachments" id="sarthi-attachments" hidden></div>
+                <div class="sarthi-error" id="sarthi-error" role="alert" hidden></div>
+                <div class="sarthi-cap-context" id="sarthi-cap-context" hidden>
+                  <span class="sarthi-cap-context-kicker" data-i18n="sarthi.cap.label">Capability</span>
+                  <strong class="sarthi-cap-context-name" id="sarthi-cap-context-name"></strong>
+                  <span class="sarthi-cap-context-actions">
+                    <button class="sarthi-ghost-btn" type="button" id="sarthi-cap-open-tool" data-i18n="sarthi.card.openTool">Open tool</button>
+                    <button class="sarthi-ghost-btn sarthi-cap-clear" type="button" id="sarthi-cap-clear" data-cap-clear="1" data-i18n-aria-label="sarthi.cap.clear" data-i18n-title="sarthi.cap.clear" aria-label="Remove capability" title="Remove capability">×</button>
+                  </span>
+                </div>
+                <form class="sarthi-form" id="sarthi-form" novalidate>
+                  <label class="sarthi-composer-label" for="sarthi-input" data-i18n="sarthi.chat.label">Message for SARTHI</label>
+                  <textarea id="sarthi-input" rows="3" maxlength="8000" data-i18n-placeholder="sarthi.chat.placeholder" placeholder="Describe your question in your own words…"></textarea>
+                  <p class="sarthi-voice-status" id="sarthi-voice-status" role="status" aria-live="polite" hidden></p>
+                  <div class="sarthi-form-bar">
+                    <div class="sarthi-form-tools">
+                      <div class="sarthi-cap-wrap">
+                        <button class="sarthi-ghost-btn sarthi-cap-btn" type="button" id="sarthi-cap-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="sarthi-cap-menu" data-i18n-aria-label="sarthi.cap.choose" title="Open a capability" data-i18n-title="sarthi.cap.menuTitle">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+                          <span id="sarthi-cap-btn-label" data-i18n="sarthi.cap.label">Capability</span>
+                          <span class="sarthi-cap-chevron" aria-hidden="true">▾</span>
+                        </button>
+                        <div class="sarthi-cap-menu" id="sarthi-cap-menu" role="menu" aria-labelledby="sarthi-cap-btn" hidden>
+                          <p class="sarthi-cap-menu-title" data-i18n="sarthi.cap.menuTitle">Open a capability</p>
+                          <button class="sarthi-cap-item" type="button" role="menuitemradio" aria-checked="false" data-open-tab="doc" data-capability="doc">
+                            <span class="sarthi-cap-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span>
+                            <span class="sarthi-cap-item-copy"><strong data-i18n="tab.doc">Read a document</strong><small data-i18n="dash.action.doc.desc">Upload a bill, notice or letter and get a plain-language reading.</small></span>
+                          </button>
+                          <button class="sarthi-cap-item" type="button" role="menuitemradio" aria-checked="false" data-open-tab="forms" data-capability="forms">
+                            <span class="sarthi-cap-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg></span>
+                            <span class="sarthi-cap-item-copy"><strong data-i18n="tab.forms">Forms &amp; guide</strong><small data-i18n="dash.action.forms.desc">Ask about a form, scheme or office and see what to prepare.</small></span>
+                          </button>
+                          <button class="sarthi-cap-item" type="button" role="menuitemradio" aria-checked="false" data-open-tab="track" data-capability="track">
+                            <span class="sarthi-cap-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m8.5 13 2 2 4.5-4.5"/></svg></span>
+                            <span class="sarthi-cap-item-copy"><strong data-i18n="tab.track">My paperwork</strong><small data-i18n="dash.action.track.desc">Keep applications, deadlines and references in one place.</small></span>
+                          </button>
+                          <button class="sarthi-cap-item" type="button" role="menuitemradio" aria-checked="false" data-open-tab="foryou" data-capability="foryou">
+                            <span class="sarthi-cap-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-3.6 3.5-5.4 7.5-5.4s6.8 1.8 7.5 5.4"/><path d="m18.5 4 .7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/></svg></span>
+                            <span class="sarthi-cap-item-copy"><strong data-i18n="tab.foryou">For you</strong><small data-i18n="dash.action.foryou.desc">See schemes and benefits that fit your situation.</small></span>
+                          </button>
+                          <button class="sarthi-cap-item" type="button" role="menuitemradio" aria-checked="false" data-open-tab="autofill" data-capability="autofill">
+                            <span class="sarthi-cap-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m13.5 8 2.5 2.5M4 20l3-1"/></svg></span>
+                            <span class="sarthi-cap-item-copy"><strong data-i18n="tab.autofill">Auto-fill</strong><small data-i18n="dash.action.autofill.desc">Fill supported forms locally, with details encrypted in your browser.</small></span>
+                          </button>
+                          <button class="sarthi-cap-item" type="button" role="menuitemradio" aria-checked="false" data-open-tab="centres" data-capability="centres">
+                            <span class="sarthi-cap-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+                            <span class="sarthi-cap-item-copy"><strong data-i18n="tab.centres">Find a centre</strong><small data-i18n="dash.action.centres.desc">Search the office directory and plan where to go.</small></span>
+                          </button>
+                        </div>
+                      </div>
+                      <input class="sarthi-file" type="file" id="sarthi-file" accept="image/*,application/pdf" hidden />
+                      <button class="sarthi-ghost-btn sarthi-icon-btn" type="button" id="sarthi-attach" aria-label="Attach a document" data-i18n-aria-label="sarthi.chat.attach" title="Attach a document" data-i18n-title="sarthi.chat.attach">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5 12 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.2-8.2"/></svg>
+                      </button>
+                      <button class="sarthi-ghost-btn sarthi-icon-btn sarthi-mic-btn" type="button" id="sarthi-mic" aria-pressed="false" aria-label="Dictate a message with your voice" data-i18n-aria-label="sarthi.voice.buttonAria" title="Voice" data-i18n-title="sarthi.voice.button" aria-describedby="sarthi-voice-privacy">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>
+                      </button>
+                    </div>
+                    <div class="sarthi-form-actions">
+                      <button class="sarthi-stop-btn" type="button" id="sarthi-stop" data-i18n="sarthi.chat.stop" hidden>Stop</button>
+                      <button class="sarthi-send-btn" type="submit" id="sarthi-send" data-i18n="sarthi.chat.send">Send</button>
+                    </div>
+                  </div>
+                  <p class="sarthi-voice-privacy" id="sarthi-voice-privacy" data-i18n="sarthi.voice.privacy">Voice uses your browser's speech recognition. Samajh never records, stores or uploads your audio — and typing always works.</p>
+                </form>
+              </div>
+            </div>
+
+          </div>
+        </section>
+        </div><!-- /.dash-sarthi-view -->
+      </div>
+    </section>
+
+    <!-- ============ READ A DOCUMENT ============ -->
+    <section class="panel feature-panel feature-doc" id="panel-doc" role="region" aria-labelledby="doc-title" hidden>
+      <div class="feature-page feature-doc-page">
+        <header class="feature-head feature-head-doc">
+          <div class="feature-head-copy">
+            <p class="eyebrow feature-eyebrow">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="page.doc.kicker">01 · Reading desk</span>
+            </p>
+            <h2 class="feature-title" id="doc-title" data-i18n="page.doc.title">Read a document</h2>
+            <p class="feature-lede" data-i18n="page.doc.lede">Upload a bill, notice, letter, agreement or circular. Samajh gives you a plain-language reading, deadlines, actions and scam warnings — in your language.</p>
+          </div>
+          <p class="feature-note" data-i18n="doc.privacy">Processed in memory. If you sign in and save, the scan is encrypted with a key only your account can open.</p>
+        </header>
+
+        <div class="doc-grid">
+          <aside class="doc-side">
+            <div class="drop-tray" id="drop-tray" tabindex="0" role="button"
+                 aria-label="Upload a document image: drag and drop, click, paste, or use your phone camera" data-i18n-aria-label="doc.dropAria">
+              <span class="drop-mark" aria-hidden="true">+</span>
+              <p class="drop-title" data-i18n="doc.dropTitle">Drop the document here</p>
+              <p class="drop-hint">
+                <span data-i18n="doc.dropHint">A bill, notice, agreement, letter or circular. Drag and drop, click, paste, or</span>
+                <label class="drop-camera" for="file-input" data-i18n="doc.camera">use your phone camera</label>.
+              </p>
+              <input type="file" id="file-input" accept="image/*" capture="environment" hidden />
+            </div>
+
+            <div class="paper-frame" id="paper-frame" hidden>
+              <img id="paper-img" alt="The document you uploaded" data-i18n-alt="doc.imgAlt" />
+              <div class="paper-actions">
+                <button class="link-btn" id="paper-change" type="button" data-i18n="doc.change">Choose a different document</button>
+                <button class="link-btn" id="paper-save" type="button" hidden data-i18n="doc.saveVault">Save to my vault</button>
+                <button class="link-btn" id="paper-pdf" type="button" data-i18n="doc.pdf">Download checklist PDF</button>
+              </div>
+            </div>
+
+            <label class="save-toggle" id="save-toggle-wrap" hidden>
+              <input type="checkbox" id="save-toggle" />
+              <span data-i18n="doc.saveToggle">Keep this scan in my encrypted vault (auto-deletes after 30 days)</span>
+            </label>
+
+            <div class="vault" id="vault" hidden>
+              <p class="section-label" data-i18n="vault.title">My vault</p>
+              <div id="vault-list"></div>
+              <button class="link-btn danger" id="vault-delete-all" type="button" data-i18n="vault.deleteAll">Delete all stored scans</button>
+            </div>
+          </aside>
+
+          <article class="doc-reading" id="doc-reading" aria-live="polite">
+            <div class="empty-state">
+              <p class="empty-kicker" data-i18n="doc.kicker">The reading desk</p>
+              <p class="empty-lede" data-i18n="doc.lede">Upload a document on the left. Samajh reads it with Gemma 4 and explains what it says, what it asks of you, and by when — in your language.</p>
+            </div>
+            <div class="loading" id="doc-loading" hidden>
+              <span class="loading-rule"></span>
+              <p data-i18n="doc.loading">Reading the document…</p>
+            </div>
+            <div class="doc-result" id="doc-result" hidden></div>
+            <div class="error-note" id="doc-error" hidden></div>
+          </article>
+        </div>
       </div>
     </section>
 
     <!-- ============ FORMS & GUIDE ============ -->
-    <section class="panel" id="panel-forms" role="tabpanel" aria-labelledby="tab-forms" hidden>
-      <div class="chat-wrap">
-        <div class="transcript" id="transcript" aria-live="polite">
-          <div class="transcript-row">
-            <span class="speaker">SAMAJH</span>
-            <div class="transcript-text">
-              <p data-i18n="forms.intro">Ask about a government form, scheme or office. Samajh answers only from a verified knowledge base, tells you which documents are compulsory and which are optional, what extra costs to expect, where to go, and warns you about scams. It says honestly when it does not have verified information.</p>
+    <section class="panel feature-panel feature-forms" id="panel-forms" role="region" aria-labelledby="forms-title" hidden>
+      <div class="feature-page feature-forms-page">
+        <div class="forms-layout">
+          <aside class="forms-rail">
+            <header class="feature-head feature-head-forms">
+              <p class="eyebrow feature-eyebrow">
+                <span class="eyebrow-mark" aria-hidden="true"></span>
+                <span data-i18n="page.forms.kicker">02 · Forms &amp; guide</span>
+              </p>
+              <h2 class="feature-title" id="forms-title" data-i18n="page.forms.title">Ask before you fill.</h2>
+              <p class="feature-lede" data-i18n="page.forms.lede">Guidance comes from Samajh's local knowledge base, not an official verification. It says honestly when it does not know.</p>
+            </header>
+            <div class="forms-rail-note">
+              <p class="feature-note" data-i18n="page.forms.note">Always confirm fees, documents and deadlines on the official government portal before acting.</p>
             </div>
+          </aside>
+
+          <div class="chat-wrap forms-desk">
+            <div class="transcript" id="transcript" aria-live="polite">
+              <div class="transcript-row">
+                <span class="speaker">SAMAJH</span>
+                <div class="transcript-text">
+                  <p data-i18n="forms.intro">Ask about a government form, scheme or office. Samajh answers only from a verified knowledge base, tells you which documents are compulsory and which are optional, what extra costs to expect, where to go, and warns you about scams. It says honestly when it does not have verified information.</p>
+                </div>
+              </div>
+            </div>
+            <div class="suggest" id="suggest" aria-label="Supported forms" data-i18n-aria-label="forms.suggestAria"></div>
+            <form class="chat-form" id="chat-form">
+              <label class="visually-hidden" for="chat-input" data-i18n="forms.ask">Your question</label>
+              <input type="text" id="chat-input" autocomplete="off"
+                     placeholder="e.g. I need a passport / how do I update my Aadhaar address" data-i18n-placeholder="forms.placeholder" />
+              <button type="submit" id="chat-send" data-i18n="forms.send">Ask</button>
+            </form>
+            <div class="loading" id="chat-loading" hidden>
+              <span class="loading-rule"></span>
+              <p data-i18n="forms.checking">Checking the records…</p>
+            </div>
+            <div class="error-note" id="chat-error" hidden></div>
           </div>
         </div>
-        <div class="suggest" id="suggest" aria-label="Supported forms"></div>
-        <form class="chat-form" id="chat-form">
-          <label class="visually-hidden" for="chat-input" data-i18n="forms.ask">Your question</label>
-          <input type="text" id="chat-input" autocomplete="off"
-                 placeholder="e.g. I need a passport / how do I update my Aadhaar address" />
-          <button type="submit" id="chat-send" data-i18n="forms.send">Ask</button>
-        </form>
-        <div class="loading" id="chat-loading" hidden>
-          <span class="loading-rule"></span>
-          <p data-i18n="forms.checking">Checking the records…</p>
-        </div>
-        <div class="error-note" id="chat-error" hidden></div>
       </div>
     </section>
 
     <!-- ============ MY PAPERWORK (TRACKER) ============ -->
-    <section class="panel" id="panel-track" role="tabpanel" aria-labelledby="tab-track" hidden>
-      <div class="track-wrap">
-        <div class="signin-gate" id="track-gate">
-          <p data-i18n="track.gate">Sign in to track your applications — the status of the process, deadlines, warnings and what to do next, so the paperwork keeps moving.</p>
-          <button class="primary-btn" id="track-signin" type="button" data-i18n="nav.signin">Sign in</button>
-        </div>
+    <section class="panel feature-panel feature-track" id="panel-track" role="region" aria-labelledby="track-title" hidden>
+      <div class="feature-page feature-track-page">
+        <header class="feature-head feature-head-track">
+          <div class="feature-head-copy">
+            <p class="eyebrow feature-eyebrow">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="page.track.kicker">03 · My paperwork</span>
+            </p>
+            <h2 class="feature-title" id="track-title" data-i18n="page.track.title">A ledger you keep yourself.</h2>
+            <p class="feature-lede" data-i18n="page.track.lede">Track applications, deadlines and reminders in one place. Statuses are maintained by you in Samajh — they are not government-verified.</p>
+          </div>
+          <div class="ledger-stamp" aria-hidden="true">
+            <span data-i18n="track.title">Applications in progress</span>
+            <span class="ledger-stamp-line"></span>
+            <span data-i18n="home.cap.sample">Sample</span>
+          </div>
+        </header>
 
-        <div id="track-body" hidden>
-          <div class="track-head">
-            <h2 data-i18n="track.title">Applications in progress</h2>
-            <button class="primary-btn" id="app-new-btn" type="button" data-i18n="track.add">Track new paperwork</button>
+        <div class="track-wrap ledger-wrap">
+          <div class="signin-gate" id="track-gate">
+            <p data-i18n="track.gate">Sign in to track your applications — the status of the process, deadlines, warnings and what to do next, so the paperwork keeps moving.</p>
+            <button class="primary-btn" id="track-signin" type="button" data-i18n="nav.signin">Sign in</button>
           </div>
 
-          <form class="app-form" id="app-form" hidden>
-            <div class="form-row">
-              <label for="app-form-select" data-i18n="track.formLabel">What are you applying for?</label>
-              <select id="app-form-select">
-                <option value="" data-i18n="track.custom">Something else (type below)</option>
-              </select>
+          <div id="track-body" hidden>
+            <div class="track-head">
+              <h2 data-i18n="track.title">Applications in progress</h2>
+              <button class="primary-btn" id="app-new-btn" type="button" data-i18n="track.add">Track new paperwork</button>
             </div>
-            <div class="form-row">
-              <label for="app-name" data-i18n="track.nameLabel">Name (if not in the list)</label>
-              <input id="app-name" maxlength="200" />
-            </div>
-            <div class="form-row two">
-              <div>
-                <label for="app-office" data-i18n="track.officeLabel">Office / centre involved</label>
-                <input id="app-office" maxlength="200" placeholder="e.g. Passport Seva Kendra, Malad" />
-              </div>
-              <div>
-                <label for="app-ref" data-i18n="track.refLabel">Reference / acknowledgement number</label>
-                <input id="app-ref" maxlength="120" />
-              </div>
-            </div>
-            <div class="form-row two">
-              <div>
-                <label for="app-date" data-i18n="track.dateLabel">Target date (YYYY-MM-DD)</label>
-                <input id="app-date" type="date" />
-              </div>
-              <div>
-                <label for="app-remind" data-i18n="track.remindLabel">Warn me this many days before</label>
-                <input id="app-remind" type="number" min="0" max="60" value="3" />
-              </div>
-            </div>
-            <div class="form-row">
-              <label for="app-notes" data-i18n="track.notesLabel">Notes for yourself</label>
-              <textarea id="app-notes" maxlength="2000" rows="2"></textarea>
-            </div>
-            <div class="form-actions">
-              <button class="primary-btn" type="submit" data-i18n="track.save">Start tracking</button>
-              <button class="link-btn" id="app-cancel" type="button" data-i18n="common.cancel">Cancel</button>
-            </div>
-          </form>
 
-          <div class="alerts-strip" id="alerts-strip"></div>
-          <div class="app-list" id="app-list"></div>
+            <form class="app-form" id="app-form" hidden>
+              <div class="form-row">
+                <label for="app-form-select" data-i18n="track.formLabel">What are you applying for?</label>
+                <select id="app-form-select">
+                  <option value="" data-i18n="track.custom">Something else (type below)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="app-name" data-i18n="track.nameLabel">Name (if not in the list)</label>
+                <input id="app-name" maxlength="200" />
+              </div>
+              <div class="form-row two">
+                <div>
+                  <label for="app-office" data-i18n="track.officeLabel">Office / centre involved</label>
+                  <input id="app-office" maxlength="200" placeholder="e.g. Passport Seva Kendra, Malad" data-i18n-placeholder="track.officePlaceholder" />
+                </div>
+                <div>
+                  <label for="app-ref" data-i18n="track.refLabel">Reference / acknowledgement number</label>
+                  <input id="app-ref" maxlength="120" />
+                </div>
+              </div>
+              <div class="form-row two">
+                <div>
+                  <label for="app-date" data-i18n="track.dateLabel">Target date (YYYY-MM-DD)</label>
+                  <input id="app-date" type="date" />
+                </div>
+                <div>
+                  <label for="app-remind" data-i18n="track.remindLabel">Warn me this many days before</label>
+                  <input id="app-remind" type="number" min="0" max="60" value="3" />
+                </div>
+              </div>
+              <div class="form-row">
+                <label for="app-notes" data-i18n="track.notesLabel">Notes for yourself</label>
+                <textarea id="app-notes" maxlength="2000" rows="2"></textarea>
+              </div>
+              <div class="form-actions">
+                <button class="primary-btn" type="submit" data-i18n="track.save">Start tracking</button>
+                <button class="link-btn" id="app-cancel" type="button" data-i18n="common.cancel">Cancel</button>
+              </div>
+            </form>
+
+            <div class="alerts-strip" id="alerts-strip"></div>
+            <div class="app-list" id="app-list"></div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ============ FOR YOU (RECOMMENDATIONS) ============ -->
-    <section class="panel" id="panel-foryou" role="tabpanel" aria-labelledby="tab-foryou" hidden>
-      <div class="foryou-wrap">
-        <div class="signin-gate" id="foryou-gate">
-          <p data-i18n="foryou.gate">Sign in to get recommendations for your situation — farmer, government employee, doctor, student, senior, worker or business owner. Schemes, benefits, extra costs and the forms to fill.</p>
-          <button class="primary-btn" id="foryou-signin" type="button" data-i18n="nav.signin">Sign in</button>
-        </div>
-
-        <div id="foryou-body" hidden>
-          <div class="foryou-head">
-            <h2 data-i18n="foryou.title">Schemes and benefits for you</h2>
-            <label class="role-pick">
-              <span data-i18n="foryou.iam">I am a</span>
-              <select id="role-select"></select>
-            </label>
+    <section class="panel feature-panel feature-foryou" id="panel-foryou" role="region" aria-labelledby="foryou-title" hidden>
+      <div class="feature-page feature-foryou-page">
+        <header class="feature-head feature-head-foryou">
+          <div class="feature-head-copy">
+            <p class="eyebrow feature-eyebrow">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="page.foryou.kicker">04 · For you</span>
+            </p>
+            <h2 class="feature-title" id="foryou-title" data-i18n="page.foryou.title">Guidance shaped to your situation.</h2>
+            <p class="feature-lede" data-i18n="page.foryou.lede">Choose who you are to see schemes, benefits, costs and forms that may fit. Suggestions are a starting point — verify eligibility on the official portal.</p>
           </div>
-          <div id="foryou-list" class="scheme-list"></div>
-          <h3 id="foryou-also-title" data-i18n="foryou.also" hidden>Also useful for everyone</h3>
-          <div id="foryou-also" class="scheme-list"></div>
+          <p class="feature-note feature-note-right" data-i18n="dash.reco.note">Suggestions come from Samajh's local knowledge base. They are a starting point, not verified official information.</p>
+        </header>
+
+        <div class="foryou-wrap">
+          <div class="signin-gate" id="foryou-gate">
+            <p data-i18n="foryou.gate">Sign in to get recommendations for your situation — farmer, government employee, doctor, student, senior, worker or business owner. Schemes, benefits, extra costs and the forms to fill.</p>
+            <button class="primary-btn" id="foryou-signin" type="button" data-i18n="nav.signin">Sign in</button>
+          </div>
+
+          <div id="foryou-body" hidden>
+            <div class="foryou-head">
+              <h2 data-i18n="foryou.title">Schemes and benefits for you</h2>
+              <label class="role-pick">
+                <span data-i18n="foryou.iam">I am a</span>
+                <select id="role-select"></select>
+              </label>
+            </div>
+            <div id="foryou-list" class="scheme-list"></div>
+            <h3 id="foryou-also-title" data-i18n="foryou.also" hidden>Also useful for everyone</h3>
+            <div id="foryou-also" class="scheme-list"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ FIND A CENTRE ============ -->
     <!-- ============ AUTO-FILL ============ -->
-    <section class="panel" id="panel-autofill" role="tabpanel" aria-labelledby="tab-autofill" hidden>
-      <div class="autofill-grid">
-        <article class="autofill-card">
-          <header class="af-head">
-            <span class="af-badge" id="af-lock-badge" data-locked="true">Locked</span>
-            <h2 data-i18n="af.title">Auto-fill your forms</h2>
-            <p class="muted" data-i18n="af.subtitle">Your details stay in your browser, encrypted with your own passphrase. Fill any government form in one click without sending your documents anywhere.</p>
+    <section class="panel feature-panel feature-autofill" id="panel-autofill" role="region" aria-labelledby="af-title" hidden>
+      <div class="feature-page feature-autofill-page">
+        <div class="autofill-shell">
+          <header class="feature-head feature-head-autofill">
+            <div class="feature-head-copy">
+              <p class="eyebrow feature-eyebrow">
+                <span class="eyebrow-mark" aria-hidden="true"></span>
+                <span data-i18n="page.af.kicker">05 · Auto-fill vault</span>
+              </p>
+              <h2 class="feature-title" id="af-title" data-i18n="page.af.title">Your details, encrypted in your browser.</h2>
+              <p class="feature-lede" data-i18n="page.af.lede">Build one profile in this browser with your own passphrase, map it onto supported forms, and copy, print or download locally. The server only stores ciphertext it cannot open.</p>
+            </div>
+            <div class="vault-key-art" aria-hidden="true">
+              <svg viewBox="0 0 150 110" fill="none" stroke="currentColor" stroke-width="1.4">
+                <rect x="22" y="20" width="106" height="74" rx="2"/>
+                <rect x="33" y="31" width="84" height="52" rx="1"/>
+                <circle cx="75" cy="55" r="16"/>
+                <circle cx="75" cy="55" r="5"/>
+                <path d="M75 39v8M75 63v8M59 55h8M83 55h8M64 44l6 6M86 66l-6-6M86 44l-6 6M64 66l6-6"/>
+                <path d="M128 35l12-10M128 79l12 10M22 35L10 25M22 79L10 89"/>
+              </svg>
+            </div>
           </header>
 
-          <div class="af-steps">
-            <div class="af-step" id="af-step-profile">
-              <h3><span class="af-num">1</span> <span data-i18n="af.profileTitle">Your secure profile</span></h3>
-              <div class="af-body" id="af-profile-body">
-                <p class="muted small" id="af-lock-hint">Create or unlock a profile with a passphrase. The passphrase never leaves this device.</p>
-                <div class="af-lock-row">
-                  <input type="password" id="af-passphrase" placeholder="Passphrase (min 8 characters)" autocomplete="off" />
-                  <button class="primary-btn" id="af-unlock-btn" type="button">Unlock / create</button>
+          <div class="autofill-grid">
+            <article class="autofill-card">
+              <header class="af-head">
+                <span class="af-badge" id="af-lock-badge" data-locked="true" data-i18n="af.badge.locked">Locked</span>
+                <h2 data-i18n="af.title">Auto-fill your forms</h2>
+                <p class="muted" data-i18n="af.subtitle">Your details stay in your browser, encrypted with your own passphrase. Fill any government form in one click without sending your documents anywhere.</p>
+              </header>
+
+              <div class="af-steps">
+                <div class="af-step" id="af-step-profile">
+                  <h3><span class="af-num">1</span> <span data-i18n="af.profileTitle">Your secure profile</span></h3>
+                  <div class="af-body" id="af-profile-body">
+                    <label class="visually-hidden" for="af-passphrase" data-i18n="af.passAria">Profile passphrase</label>
+                    <p class="muted small" id="af-lock-hint" data-i18n="af.hint.create">Create or unlock a profile with a passphrase. The passphrase never leaves this device.</p>
+                    <div class="af-lock-row">
+                      <input type="password" id="af-passphrase" placeholder="Passphrase (min 8 characters)" data-i18n-placeholder="af.passPlaceholder" autocomplete="off" />
+                      <button class="primary-btn" id="af-unlock-btn" type="button" data-i18n="af.unlockBtn">Unlock / create</button>
+                    </div>
+                    <div id="af-profile-fields" hidden>
+                      <div class="af-fields-grid" id="af-fields-grid"></div>
+                      <div class="af-actions">
+                        <button class="primary-btn" id="af-save-btn" type="button" data-i18n="af.saveBtn">Save (encrypted)</button>
+                        <button class="link-btn" id="af-clear-btn" type="button" data-i18n="af.clearBtn">Clear</button>
+                        <span class="af-sync-note muted small" id="af-sync-note"></span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div id="af-profile-fields" hidden>
-                  <div class="af-fields-grid" id="af-fields-grid"></div>
-                  <div class="af-actions">
-                    <button class="primary-btn" id="af-save-btn" type="button">Save (encrypted)</button>
-                    <button class="link-btn" id="af-clear-btn" type="button" data-i18n="common.cancel">Clear</button>
-                    <span class="af-sync-note muted small" id="af-sync-note"></span>
+
+                <div class="af-step" id="af-step-form">
+                  <h3><span class="af-num">2</span> <span data-i18n="af.formTitle">Pick a form</span></h3>
+                  <div class="af-body">
+                    <select id="af-template-select" aria-label="Form template" data-i18n-aria-label="af.templateAria"><option value="" data-i18n="af.templateLoading">Loading templates…</option></select>
+                    <div id="af-proof-note" class="muted small"></div>
+                  </div>
+                </div>
+
+                <div class="af-step" id="af-step-fill">
+                  <h3><span class="af-num">3</span> <span data-i18n="af.fillTitle">Fill &amp; use</span></h3>
+                  <div class="af-body" id="af-fill-body">
+                    <div class="af-fill-grid" id="af-fill-grid"></div>
+                    <div class="af-actions">
+                      <button class="primary-btn" id="af-copy-btn" type="button" disabled data-i18n="af.copyAll">Copy all values</button>
+                      <button class="link-btn" id="af-print-btn" type="button" disabled data-i18n="af.printSheet">Printable filled sheet</button>
+                      <button class="link-btn" id="af-download-btn" type="button" disabled data-i18n="af.downloadJson">Download (JSON, still encrypted-safe)</button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="af-step" id="af-step-form">
-              <h3><span class="af-num">2</span> <span data-i18n="af.formTitle">Pick a form</span></h3>
-              <div class="af-body">
-                <select id="af-template-select" aria-label="Form template"><option value="">Loading templates…</option></select>
-                <div id="af-proof-note" class="muted small"></div>
+              <div class="af-privacy-strip" id="af-privacy-strip">
+                <strong data-i18n="af.privacyTitle">Privacy by design:</strong> <span data-i18n="af.privacyBody">values are encrypted on this device (AES-256-GCM, key from your passphrase, PBKDF2). The server only ever stores ciphertext it cannot open. Confidential fields are masked until you tap reveal.</span>
               </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel feature-panel feature-centres" id="panel-centres" role="region" aria-labelledby="centres-title" hidden>
+      <div class="feature-page feature-centres-page">
+        <header class="feature-head feature-head-centres">
+          <div class="feature-head-copy">
+            <p class="eyebrow feature-eyebrow">
+              <span class="eyebrow-mark" aria-hidden="true"></span>
+              <span data-i18n="page.centres.kicker">06 · Centre directory</span>
+            </p>
+            <h2 class="feature-title" id="centres-title" data-i18n="page.centres.title">Where to go, before you travel.</h2>
+            <p class="feature-lede" data-i18n="page.centres.lede">Search a sample office directory by service and area. This is not live geolocation or live availability — confirm the address, hours and services on the official portal.</p>
+          </div>
+          <div class="centre-index-art" aria-hidden="true">
+            <span class="centre-index-pin"></span>
+            <span class="centre-index-line"></span>
+            <span class="centre-index-line w-70"></span>
+            <span class="centre-index-line w-45"></span>
+          </div>
+        </header>
+
+        <div class="centres-wrap directory-wrap">
+          <p class="directory-label" data-i18n="centres.title">Where do I have to go?</p>
+          <p class="centres-lede" data-i18n="centres.lede">Search the office directory by service and area. This is a sample directory — always confirm the address and hours on the official portal before travelling.</p>
+          <form class="centres-filters" id="centres-filters">
+            <label>
+              <span data-i18n="centres.service">Service</span>
+              <select id="centre-service"></select>
+            </label>
+            <label>
+              <span data-i18n="centres.area">Area, district or state</span>
+              <input id="centre-area" placeholder="e.g. Pune, Bandra, Jaipur" data-i18n-placeholder="centres.areaPlaceholder" />
+            </label>
+            <button class="primary-btn" type="submit" data-i18n="centres.search">Search centres</button>
+          </form>
+          <div class="centre-list" id="centre-list"></div>
+        </div>
+      </div>
+    </section>
+
+    </div><!-- /#sarthi-page -->
+
+    <!-- ============ PROFILE ============ -->
+    <section class="panel profile-panel" id="panel-profile" data-page="profile" hidden inert aria-labelledby="profile-title">
+      <div class="profile-view">
+        <header class="profile-hero">
+          <p class="eyebrow">
+            <span class="eyebrow-mark" aria-hidden="true"></span>
+            <span data-i18n="profile.kicker">Profile</span>
+          </p>
+          <h1 class="profile-title" id="profile-title" data-i18n="profile.title">Your Profile</h1>
+          <p class="profile-lede" data-i18n="profile.lede">Manage your account, preferences and privacy.</p>
+        </header>
+
+        <div class="profile-grid">
+          <article class="profile-card profile-account-card profile-info-card" aria-labelledby="profile-personal-title">
+            <p class="profile-card-kicker" data-i18n="profile.personal.kicker">Personal Information</p>
+            <h2 id="profile-personal-title" data-i18n="profile.personal.title">Your account details</h2>
+
+            <div id="profile-guest">
+              <p class="profile-card-lead" data-i18n="profile.guestBody">You can read a document and ask questions without an account. Sign in when you want an encrypted vault, tracked applications or recommendations.</p>
+              <button class="primary-btn" type="button" id="profile-signin" data-i18n="nav.signin">Sign in</button>
             </div>
 
-            <div class="af-step" id="af-step-fill">
-              <h3><span class="af-num">3</span> <span data-i18n="af.fillTitle">Fill &amp; use</span></h3>
-              <div class="af-body" id="af-fill-body">
-                <div class="af-fill-grid" id="af-fill-grid"></div>
-                <div class="af-actions">
-                  <button class="primary-btn" id="af-copy-btn" type="button" disabled>Copy all values</button>
-                  <button class="link-btn" id="af-print-btn" type="button" disabled>Printable filled sheet</button>
-                  <button class="link-btn" id="af-download-btn" type="button" disabled>Download (JSON, still encrypted-safe)</button>
+            <div id="profile-signed" hidden>
+              <div class="profile-identity">
+                <p class="profile-card-kicker" data-i18n="profile.signedKicker">Signed in as</p>
+                <p class="profile-name" id="profile-name"></p>
+                <p class="profile-contact" id="profile-email"></p>
+              </div>
+              <form id="profile-info-form" class="profile-form" novalidate>
+                <div class="profile-form-grid">
+                  <label class="profile-field">
+                    <span data-i18n="auth.name">Your name</span>
+                    <input type="text" id="profile-info-name" maxlength="120" autocomplete="name" required />
+                  </label>
+                  <label class="profile-field">
+                    <span data-i18n="auth.email">Email</span>
+                    <input type="email" id="profile-info-email" readonly aria-readonly="true" />
+                  </label>
+                  <label class="profile-field">
+                    <span data-i18n="auth.role">I am a</span>
+                    <select id="profile-info-role"></select>
+                  </label>
+                  <label class="profile-field">
+                    <span data-i18n="auth.area">Area / district (for centres and recommendations)</span>
+                    <input type="text" id="profile-info-area" maxlength="120" autocomplete="address-level2" />
+                  </label>
+                  <label class="profile-field profile-field-wide">
+                    <span data-i18n="auth.phone">Phone (optional)</span>
+                    <input type="text" id="profile-info-phone" maxlength="20" autocomplete="tel" />
+                  </label>
+                </div>
+                <p class="profile-note" data-i18n="profile.personal.note">Only your name, role, area and phone can be changed here. Email changes are not supported.</p>
+                <div class="profile-actions">
+                  <button class="primary-btn" type="submit" id="profile-info-save" data-i18n="account.saveProfile">Save profile</button>
+                  <span class="profile-status" id="profile-info-status" role="status" aria-live="polite"></span>
+                </div>
+              </form>
+            </div>
+          </article>
+
+          <article class="profile-card profile-language-card" aria-labelledby="profile-language-title">
+            <p class="profile-card-kicker" data-i18n="profile.language.kicker">Language Preferences</p>
+            <h2 id="profile-language-title" data-i18n="profile.languageLabel">Answer language</h2>
+            <p data-i18n="profile.languageHint">The header menu and your saved choice share one language setting across ten languages.</p>
+            <label class="profile-field profile-language-field" for="profile-language">
+              <span data-i18n="lang.label">Answer language</span>
+              <select id="profile-language"></select>
+            </label>
+          </article>
+
+          <article class="profile-card profile-comfort-card" aria-labelledby="profile-comfort-title">
+            <p class="profile-card-kicker" data-i18n="profile.comfort.kicker">Appearance &amp; Comfort</p>
+            <h2 id="profile-comfort-title" data-i18n="comfort.title">Comfort settings</h2>
+            <div class="profile-comfort-controls">
+              <label class="profile-field profile-range-field">
+                <span><span data-i18n="comfort.size">Text size</span> <output id="profile-comfort-size-value" for="profile-comfort-size">100%</output></span>
+                <input type="range" id="profile-comfort-size" min="90" max="140" step="5" />
+              </label>
+              <label class="profile-check">
+                <input type="checkbox" id="profile-comfort-contrast" />
+                <span data-i18n="comfort.contrast">High contrast</span>
+              </label>
+              <label class="profile-check">
+                <input type="checkbox" id="profile-comfort-spacing" />
+                <span data-i18n="comfort.spacing">Easy-reading spacing</span>
+              </label>
+              <label class="profile-check">
+                <input type="checkbox" id="profile-comfort-autospeak" />
+                <span data-i18n="comfort.autospeak">Read answers aloud automatically (text to speech)</span>
+              </label>
+            </div>
+            <p class="profile-note" data-i18n="comfort.ttsNote">Text to speech uses your device's voices. You can also press "Read aloud" on any answer.</p>
+            <div class="profile-actions">
+              <button class="link-btn" type="button" id="profile-comfort-reset" data-i18n="profile.comfort.reset">Reset to defaults</button>
+            </div>
+          </article>
+
+          <article class="profile-card profile-reminders-card" aria-labelledby="profile-reminders-title">
+            <p class="profile-card-kicker" data-i18n="profile.reminders.kicker">Notifications &amp; Reminders</p>
+            <h2 id="profile-reminders-title" data-i18n="profile.reminders.title">In-app alerts and reminders</h2>
+            <p data-i18n="profile.reminders.note">Samajh shows in-app reminders from your tracked paperwork, saved scans and reminders you add. It does not send push notifications, email or SMS.</p>
+            <div class="profile-reminders-body" id="profile-reminders-body" aria-live="polite">
+              <p class="profile-muted" data-i18n="alerts.signin">Sign in to see alerts and set reminders.</p>
+            </div>
+            <div class="profile-actions">
+              <button class="link-btn" type="button" id="profile-alerts-btn" data-i18n="profile.openAlerts">Open alerts</button>
+            </div>
+          </article>
+
+          <article class="profile-card profile-privacy-card" aria-labelledby="profile-privacy-title">
+            <p class="profile-card-kicker" data-i18n="account.privacyTitle">Privacy &amp; security</p>
+            <h2 id="profile-privacy-title" data-i18n="profile.dataTitle">Your data stays yours</h2>
+            <p data-i18n="profile.dataBody">Saved scans and auto-fill profiles are encrypted with keys tied to you. Nothing is sold, and you control what is kept.</p>
+            <ul class="profile-data-points">
+              <li data-i18n="privacy.short.2">Autofill profiles are encrypted inside your browser with a key made from your own passphrase. The passphrase never leaves your device; the server stores only ciphertext it cannot open.</li>
+              <li data-i18n="privacy.short.4">Passwords are hashed with bcrypt. Plaintext passwords are never stored or logged.</li>
+              <li data-i18n="privacy.short.6">You can export everything, or erase your whole account, yourself, from the Account panel.</li>
+            </ul>
+
+            <form id="profile-password-form" class="profile-form profile-password-form" novalidate>
+              <h3 data-i18n="account.changePassword">Change password</h3>
+              <div id="profile-password-fields">
+                <div class="profile-form-grid">
+                  <label class="profile-field">
+                    <span data-i18n="account.currentPassword">Current password</span>
+                    <input type="password" id="profile-pw-current" autocomplete="current-password" required />
+                  </label>
+                  <label class="profile-field">
+                    <span data-i18n="account.newPassword">New password (8+ characters)</span>
+                    <input type="password" id="profile-pw-new" autocomplete="new-password" minlength="8" required />
+                  </label>
+                </div>
+                <div class="profile-actions">
+                  <button class="primary-btn" type="submit" id="profile-pw-save" data-i18n="account.changePassword">Change password</button>
+                  <span class="profile-status" id="profile-pw-status" role="status" aria-live="polite"></span>
                 </div>
               </div>
+              <p class="profile-muted" id="profile-password-guest" data-i18n="profile.password.signin">Sign in to change your password.</p>
+            </form>
+
+            <div class="profile-actions profile-data-actions" id="profile-data-actions" hidden>
+              <button class="link-btn" type="button" id="profile-export" data-i18n="account.export">Download my data (JSON)</button>
             </div>
-          </div>
+            <p class="profile-note" data-i18n="profile.privacy.deleteNote">Account deletion is in Account Actions below and permanently removes your stored data.</p>
+            <div class="profile-links">
+              <a href="/privacy.html" data-i18n="privacy.link">Privacy &amp; security</a>
+              <a href="/about.html" data-i18n="footer.about">About</a>
+            </div>
+          </article>
 
-          <div class="af-privacy-strip" id="af-privacy-strip">
-            <strong>Privacy by design:</strong> values are encrypted on this device (AES-256-GCM, key from your passphrase, PBKDF2). The server only ever stores ciphertext it cannot open. Confidential fields are masked until you tap reveal.
-          </div>
-        </article>
+          <article class="profile-card profile-actions-card" aria-labelledby="profile-actions-title">
+            <p class="profile-card-kicker" data-i18n="profile.account.kicker">Account Actions</p>
+            <h2 id="profile-actions-title" data-i18n="profile.account.title">Sign out or close your account</h2>
+            <div id="profile-actions-guest">
+              <p data-i18n="profile.guestBody">You can read a document and ask questions without an account. Sign in when you want an encrypted vault, tracked applications or recommendations.</p>
+            </div>
+            <div id="profile-actions-signed" hidden>
+              <div class="profile-actions">
+                <button class="link-btn" type="button" id="profile-signout" data-i18n="account.logout">Sign out</button>
+              </div>
+              <div class="profile-danger-zone">
+                <p data-i18n="profile.account.deleteHelp">Deleting your account permanently removes your saved scans, applications, reminders and local encrypted Auto-fill profile. This cannot be undone.</p>
+                <button class="profile-danger-btn" type="button" id="profile-delete" data-i18n="account.delete">Delete account and all data</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
-    <section class="panel" id="panel-centres" role="tabpanel" aria-labelledby="tab-centres" hidden>
-      <div class="centres-wrap">
-        <h2 data-i18n="centres.title">Where do I have to go?</h2>
-        <p class="centres-lede" data-i18n="centres.lede">Search the office directory by service and area. This is a sample directory — always confirm the address and hours on the official portal before travelling.</p>
-        <form class="centres-filters" id="centres-filters">
-          <label>
-            <span data-i18n="centres.service">Service</span>
-            <select id="centre-service"></select>
-          </label>
-          <label>
-            <span data-i18n="centres.area">Area, district or state</span>
-            <input id="centre-area" placeholder="e.g. Pune, Bandra, Jaipur" />
-          </label>
-          <button class="primary-btn" type="submit" data-i18n="centres.search">Search centres</button>
-        </form>
-        <div class="centre-list" id="centre-list"></div>
-      </div>
-    </section>
   </main>
 
   <footer class="footer">
-    <span id="footer-model">Powered by Gemma 4 via the Gemini API</span>
+    <span id="footer-model" data-i18n="footer.model">Powered by Gemma 4 via the Gemini API</span>
     <span class="footer-sep">·</span>
-    <a class="link-btn" href="/about.html">About</a>
+    <a class="link-btn" href="/about.html" data-i18n="footer.about">About</a>
     <span class="footer-sep">·</span>
-    <a class="link-btn" href="/privacy.html">Privacy policy</a>
+    <a class="link-btn" href="/privacy.html" data-i18n="footer.privacyPolicy">Privacy policy</a>
     <span class="footer-sep">·</span>
     <button class="link-btn" id="footer-privacy" type="button" data-i18n="privacy.link">Privacy &amp; security</button>
     <span class="footer-sep">·</span>
-    <span>Made by <a href="https://shlok.is-a.dev" target="_blank" rel="noopener">Shlok V.</a></span>
+    <span>Made by Unno</span>
   </footer>
 
   <!-- ============ AUTH OVERLAY ============ -->
   <div class="overlay" id="auth-overlay" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button class="dialog-close" id="auth-close" type="button" aria-label="Close">×</button>
+      <button class="dialog-close" id="auth-close" type="button" aria-label="Close" data-i18n-aria-label="common.close">×</button>
       <h2 id="auth-title" data-i18n="auth.title">Your Samajh account</h2>
       <div class="auth-tabs" role="tablist">
         <button class="auth-tab is-active" id="auth-tab-login" type="button" data-i18n="auth.signin">Sign in</button>
@@ -344,7 +2046,7 @@
   <!-- ============ ACCOUNT DRAWER ============ -->
   <div class="overlay" id="account-overlay" hidden>
     <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="account-title">
-      <button class="dialog-close" id="account-close" type="button" aria-label="Close">×</button>
+      <button class="dialog-close" id="account-close" type="button" aria-label="Close" data-i18n-aria-label="common.close">×</button>
       <h2 id="account-title" data-i18n="account.title">Account &amp; privacy</h2>
 
       <div id="account-signed-out">
@@ -387,7 +2089,7 @@
   <!-- ============ ALERTS DRAWER ============ -->
   <div class="overlay" id="alerts-overlay" hidden>
     <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="alerts-title">
-      <button class="dialog-close" id="alerts-close" type="button" aria-label="Close">×</button>
+      <button class="dialog-close" id="alerts-close" type="button" aria-label="Close" data-i18n-aria-label="common.close">×</button>
       <h2 id="alerts-title" data-i18n="alerts.title">Alerts and warnings</h2>
       <div id="alerts-list"></div>
       <form id="alert-form" class="auth-form">
@@ -402,7 +2104,7 @@
   <!-- ============ COMFORT DRAWER ============ -->
   <div class="overlay" id="comfort-overlay" hidden>
     <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="comfort-title">
-      <button class="dialog-close" id="comfort-close" type="button" aria-label="Close">×</button>
+      <button class="dialog-close" id="comfort-close" type="button" aria-label="Close" data-i18n-aria-label="common.close">×</button>
       <h2 id="comfort-title" data-i18n="comfort.title">Comfort settings</h2>
       <label class="comfort-row">
         <span data-i18n="comfort.size">Text size</span>
@@ -426,7 +2128,25 @@
 
   <div class="toast" id="toast" hidden></div>
 
+  <script src="/i18n-en.js"></script>
+  <script src="/i18n-hi.js"></script>
+  <script src="/i18n-mr.js"></script>
+  <script src="/i18n-ta.js"></script>
+  <script src="/i18n-te.js"></script>
+  <script src="/i18n-bn.js"></script>
+  <script src="/i18n-gu.js"></script>
+  <script src="/i18n-kn.js"></script>
+  <script src="/i18n-ml.js"></script>
+  <script src="/i18n-pa.js"></script>
+  <script src="/i18n-destinations.js"></script>
+  <script src="/sarthi-adapter.js"></script>
+  <script src="/sarthi-demo-transport.js"></script>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/autofill.js"></script>
+  <script type="module" src="/dashboard.js"></script>
+  <script type="module" src="/explore.js"></script>
+  <script type="module" src="/home.js"></script>
+  <script type="module" src="/sarthi-workspace.js"></script>
+  <script type="module" src="/sarthi-voice.js"></script>
 </body>
 </html>
